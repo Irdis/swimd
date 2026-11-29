@@ -23,7 +23,9 @@
 #include "swimd_log.h"
 #include "swimd_watch.h"
 #include "swimd_scanner.h"
+#include "swimd_scanner_algo_sse2.h"
 #include "swimd_scanner_algo_avx2.h"
+#include "swimd_scanner_algo_avx512.h"
 
 #undef ERROR
 #include "nob.h"
@@ -35,14 +37,14 @@
     #define PATH_SLASH_CHAR '/'
 #endif
 
-#define LANES_COUNT_SHORT 16
+// 8, 16, 32
+#define LANES_COUNT_MIN 8
 #define PROFILE_CHAR_COUNT 256
 #define EST_MIN_TRIGGER_FILE_COUNT 5000
 
 // should be aligned with the fact that prefilter works in 64 bit units
-// EST_PACK_VEC_SIZE * LANES_COUNT_SHORT % 64 == 0
 #define EST_PACK_VEC_SIZE 32
-_Static_assert((EST_PACK_VEC_SIZE * LANES_COUNT_SHORT) % 64 == 0,
+_Static_assert((EST_PACK_VEC_SIZE * LANES_COUNT_MIN) % 64 == 0,
         "pack must cover whole bitset words");
 
 #define EST_PARALLEL_ENABLED 1
@@ -53,8 +55,8 @@ static int GAP_PENALTY[][2] = {
 };
 #define Vector __m256i
 #define D_VEC_DIM (SCANNER_MAX_NAME_LENGTH + 1)
-#define D_IND(i, j) (D_VEC_DIM * LANES_COUNT_SHORT * (i) + \
-            LANES_COUNT_SHORT * (j))
+#define D_IND(i, j, lanes_count) (D_VEC_DIM * (lanes_count) * (i) + \
+            (lanes_count) * (j))
 
 #define ABS(x) ((x) < 0 ? -(x) : (x))
 #define MAX(a,b) ((a) > (b) ? (a) : (b))
@@ -69,13 +71,6 @@ static int GAP_PENALTY[][2] = {
         a = b;           \
         b = temp;        \
     } while (0)
-
-typedef enum {
-    SIMD_NONE = 0,
-    SIMD_SSE2,
-    SIMD_AVX2,
-    SIMD_AVX512
-} SwimdSimdLevel;
 
 bool swimd_scanner_initialized = false;
 SwimdSimdLevel swimd_simd_level = 0;
@@ -160,6 +155,21 @@ static void swimd_scanner_cpuid(int out[4], int leaf, int subleaf)
 #endif
 }
 
+static int swimd_scanner_lanes_count(void) {
+    switch (swimd_simd_level) {
+        case SIMD_NONE:
+            return 1;
+        case SIMD_SSE2:
+            return 8;
+        case SIMD_AVX2:
+            return 16;
+            break;
+        case SIMD_AVX512:
+            return 32;
+    }
+    return 1;
+}
+
 static SwimdSimdLevel swimd_scanner_detect_simd(void) {
     int r[4];
 
@@ -212,6 +222,36 @@ static bool swimd_scanner_directory_exists(const char *path) {
         return false; // opendir() failed for some other reason
     }
 #endif
+}
+
+static swimd_scanner_simd_scores_fn swimd_scanner_get_score_fn(SwimdSimdLevel lvl) {
+    switch (lvl) {
+        case SIMD_SSE2:
+            return &swimd_scanner_simd_haystack_scores_sse2;
+        case SIMD_AVX2:
+            return &swimd_scanner_simd_haystack_scores_avx2;
+        case SIMD_AVX512:
+            return &swimd_scanner_simd_haystack_scores_avx512;
+        case SIMD_NONE:
+        default:
+            return NULL;
+    }
+
+}
+
+static swimd_scanner_simd_prefilter_fn swimd_scanner_get_prefilter_fn(SwimdSimdLevel lvl) {
+    switch (lvl) {
+        case SIMD_SSE2:
+            return &swimd_scanner_simd_haystack_prefilter_sse2;
+        case SIMD_AVX2:
+            return &swimd_scanner_simd_haystack_prefilter_avx2;
+        case SIMD_AVX512:
+            return &swimd_scanner_simd_haystack_prefilter_avx512;
+        case SIMD_NONE:
+        default:
+            return NULL;
+    }
+
 }
 
 static void swimd_scanner_prefilter_and_score(SwimdScanner *scanner, int vec_ind, int vec_size, int thread_index) {
@@ -296,6 +336,10 @@ static void swimd_scanner_scanners_init(void) {
 
         // all other flags should return into they natural position naturaly
         scanner->scan_terminated = false;
+        scanner->simd_lvl = swimd_simd_level;
+        scanner->lanes_count = swimd_scanner_lanes_count();
+        scanner->scores_simd_fn = swimd_scanner_get_score_fn(swimd_simd_level);
+        scanner->prefilter_simd_fn = swimd_scanner_get_prefilter_fn(swimd_simd_level);
 
         SwimdWatchOwner *watch_owner = malloc(sizeof(SwimdWatchOwner));
 
@@ -342,6 +386,7 @@ void swimd_scanner_simd_level(void) {
             lvl_info = "SIMD_AVX512";
             break;
     }
+    swimd_simd_level = lvl;
     swimd_log_append(SWIMD_INFO, "Simd support level: %s", lvl_info);
 }
 
@@ -1102,30 +1147,31 @@ static void swimd_scanner_prep_files_name_lengths(SwimdScanner *scanner) {
 static void swimd_scanner_prep_files_vec(SwimdScanner *scanner) {
     SwimdScannerFileList *files = scanner->files;
     int files_length = files->length;
+    int lanes_count = scanner->lanes_count;
 
-    int files_vec16_length = CEIL_DIV(files_length, LANES_COUNT_SHORT);
-    SwimdScannerFileNameVec *files_name_vec = malloc(files_vec16_length * sizeof(SwimdScannerFileNameVec));
+    int files_vec_short_length = CEIL_DIV(files_length, lanes_count);
+    SwimdScannerFileNameVec *files_name_vec = malloc(files_vec_short_length * sizeof(SwimdScannerFileNameVec));
 
-    for (int i = 0; i < files_vec16_length; i++) {
+    for (int i = 0; i < files_vec_short_length; i++) {
         int max_length = 0;
-        for (int j = 0; j < LANES_COUNT_SHORT; j++) {
-            if (i * LANES_COUNT_SHORT + j >= files_length)
+        for (int j = 0; j < lanes_count; j++) {
+            if (i * lanes_count + j >= files_length)
                 break;
-            max_length = MAX(max_length, files->arr[i * LANES_COUNT_SHORT + j].name_length);
+            max_length = MAX(max_length, files->arr[i * lanes_count + j].name_length);
         }
 
-        int file_vec_length = max_length * LANES_COUNT_SHORT;
+        int file_vec_length = max_length * lanes_count;
         short *file_name_vec_arr = malloc(file_vec_length * sizeof(short));
         memset(file_name_vec_arr, 0, file_vec_length * sizeof(short));
 
         for (int k = 0; k < max_length; k++) {
-            for (int j = 0; j < LANES_COUNT_SHORT; j++) {
-                if (i * LANES_COUNT_SHORT + j >= files_length)
+            for (int j = 0; j < lanes_count; j++) {
+                if (i * lanes_count + j >= files_length)
                     break;
-                SwimdScannerFile file = files->arr[i * LANES_COUNT_SHORT + j];
+                SwimdScannerFile file = files->arr[i * lanes_count + j];
                 if (k >= file.name_length)
                     continue;
-                file_name_vec_arr[k * LANES_COUNT_SHORT + j] = (short)file.name[k];
+                file_name_vec_arr[k * lanes_count + j] = (short)file.name[k];
             }
         }
         files_name_vec[i] = (SwimdScannerFileNameVec){
@@ -1134,8 +1180,7 @@ static void swimd_scanner_prep_files_vec(SwimdScanner *scanner) {
         };
     }
 
-
-    int profile_char_vec_length = LANES_COUNT_SHORT * CEIL_DIV(files_length, LANES_COUNT_SHORT);
+    int profile_char_vec_length = lanes_count * CEIL_DIV(files_length, lanes_count);
     short *files_profile_vec = malloc(PROFILE_CHAR_COUNT * profile_char_vec_length * sizeof(short));
     memset(files_profile_vec, 0, PROFILE_CHAR_COUNT * profile_char_vec_length * sizeof(short));
 
@@ -1151,7 +1196,7 @@ static void swimd_scanner_prep_files_vec(SwimdScanner *scanner) {
     scanner->files_name_vec = files_name_vec;
     scanner->files_profile_vec = files_profile_vec;
     scanner->files_profile_vec_char_length = profile_char_vec_length;
-    scanner->files_vec16_length = files_vec16_length;
+    scanner->files_vec_short_length = files_vec_short_length;
 }
 
 static void swimd_scanner_prep_files_name_lengths_free(SwimdScanner *state) {
@@ -1159,7 +1204,7 @@ static void swimd_scanner_prep_files_name_lengths_free(SwimdScanner *state) {
 }
 
 static void swimd_scanner_prep_files_vec_free(SwimdScanner *state) {
-    for (int i = 0; i < state->files_vec16_length; i++) {
+    for (int i = 0; i < state->files_vec_short_length; i++) {
         SwimdScannerFileNameVec file_name_vec = state->files_name_vec[i];
         free(file_name_vec.arr);
     }
@@ -1231,28 +1276,6 @@ static void swimd_scanner_setup_needle_free(SwimdScanner *scanner) {
     free(scanner->needle_diff_chars_frequency);
 }
 
-void swimd_scanner_vec_estimate_diagnostic(short *d,
-        int ind,
-        char *needle,
-        int needle_length,
-        char *file_name,
-        int file_name_length) {
-    Nob_String_Builder sb = {0};
-    nob_sb_append_cstr(&sb, "\n===== swimd_vec_estimate_diag ====\n");
-    nob_sb_appendf(&sb, "%s %d\n", needle, needle_length);
-    nob_sb_appendf(&sb, "%s %d\n", file_name, file_name_length);
-    for (int i = 0; i <= needle_length; i++) {
-        for (int j = 0; j <= file_name_length; j++) {
-            nob_sb_appendf(&sb, "%4d ", d[D_IND(i, j) + ind]);
-        }
-        nob_sb_append_cstr(&sb, "\n");
-    }
-    nob_sb_append_cstr(&sb, "\n");
-    nob_sb_append_null(&sb);
-    swimd_log_append(SWIMD_DEBUG, sb.items);
-    nob_sb_free(sb);
-}
-
 static void swimd_scanner_score_minmax(int needle_len,
         int word_len,
         short *gap_distr_sum,
@@ -1271,15 +1294,17 @@ static void swimd_scanner_score_minmax(int needle_len,
 }
 
 static void swimd_scanner_simd_scores_flat(SwimdScanner *scanner,
-        int file_vec_start, int file_vec_count, int d_ind) {
+        int file_vec_start,
+        int file_vec_count,
+        int d_ind) {
+    int lanes_count = scanner->lanes_count;
     int file_vec_end = MIN(file_vec_start + file_vec_count,
-            scanner->files_vec16_length);
-
+            scanner->files_vec_short_length);
     for (int i = file_vec_start; i < file_vec_end; i++) {
         int files_length = scanner->files->length;
         bool all_filtered_out = true;
-        for (int j = 0; j < LANES_COUNT_SHORT; j++) {
-            int file_index = i * LANES_COUNT_SHORT + j;
+        for (int j = 0; j < lanes_count; j++) {
+            int file_index = i * lanes_count + j;
             if (file_index >= files_length) {
                 break;
             }
@@ -1293,7 +1318,8 @@ static void swimd_scanner_simd_scores_flat(SwimdScanner *scanner,
         if (all_filtered_out)
             continue;
 
-        swimd_scanner_simd_haystack_scores_avx2(
+        scanner->scores_simd_fn(
+        // swimd_scanner_simd_haystack_scores_sse2(
             scanner->d_vec[d_ind],
             scanner->needle,
             scanner->needle_length,
@@ -1311,16 +1337,16 @@ static void swimd_scanner_simd_scores_flat(SwimdScanner *scanner,
 static void swimd_scanner_simd_scores(SwimdScanner *scanner) {
 #ifndef EST_PARALLEL_ENABLED
 
-    swimd_scanner_prefilter_and_score(scanner, 0, scanner->files_vec16_length, 0);
+    swimd_scanner_prefilter_and_score(scanner, 0, scanner->files_vec_short_length, 0);
     return;
 
 #else
     if (!swimd_scanner_est_workers.enabled ||
             scanner->files->length < EST_MIN_TRIGGER_FILE_COUNT) {
-        swimd_scanner_prefilter_and_score(scanner, 0, scanner->files_vec16_length, 0);
+        swimd_scanner_prefilter_and_score(scanner, 0, scanner->files_vec_short_length, 0);
         return;
     }
-    swimd_scanner_est_workers.total_task_count = CEIL_DIV(scanner->files_vec16_length,
+    swimd_scanner_est_workers.total_task_count = CEIL_DIV(scanner->files_vec_short_length,
             EST_PACK_VEC_SIZE);
     swimd_scanner_est_workers.task_index = 0;
     swimd_scanner_est_workers.scanner = scanner;
@@ -1344,13 +1370,14 @@ static void swimd_scanner_simd_scores(SwimdScanner *scanner) {
 static bool swimd_scanner_simd_prefilter_flat(SwimdScanner *scanner, int profile_pack_start,
         int profile_pack_count) {
 
-    int profile_pack_length = CEIL_DIV(scanner->files->length, LANES_COUNT_SHORT);
+    int lanes_count = scanner->lanes_count;
+    int profile_pack_length = CEIL_DIV(scanner->files->length, lanes_count);
     int profile_pack_end = MIN(profile_pack_start + profile_pack_count,
             profile_pack_length);
 
     bool all_filtered_out = true;
     for (int i = profile_pack_start; i < profile_pack_end; i++) {
-        swimd_scanner_simd_haystack_prefilter_avx2(
+        scanner->prefilter_simd_fn(
             scanner->needle_diff_chars,
             scanner->needle_diff_chars_frequency,
             scanner->needle_diff_chars_length,
@@ -1366,10 +1393,11 @@ static bool swimd_scanner_simd_prefilter_flat(SwimdScanner *scanner, int profile
     return all_filtered_out;
 }
 
-static void swimd_scanner_scores_init(SwimdScanner *state) {
-    state->scores = malloc(state->files_vec16_length * LANES_COUNT_SHORT * sizeof(short));
-    state->scores_length = state->files_vec16_length * LANES_COUNT_SHORT;
-    swimd_bitset_init(&state->scores_prefiltering, state->files->length);
+static void swimd_scanner_scores_init(SwimdScanner *scanner) {
+    int lanes_count = scanner->lanes_count;
+    scanner->scores = malloc(scanner->files_vec_short_length * lanes_count * sizeof(short));
+    scanner->scores_length = scanner->files_vec_short_length * lanes_count;
+    swimd_bitset_init(&scanner->scores_prefiltering, scanner->files->length);
 }
 
 static void swimd_scanner_scores_free(SwimdScanner *state) {
@@ -1420,10 +1448,11 @@ static void swimd_scanner_top_scores_merge_and_sort(SwimdScanner *scanner) {
 static void swimd_scanner_top_scores_flat(SwimdScanner *scanner,
         int file_vec_start, int file_vec_count, int heap_ind) {
 
+    int lanes_count = scanner->lanes_count;
     int file_vec_end = MIN(file_vec_start + file_vec_count,
-            scanner->files_vec16_length);
-    int haystack_start = LANES_COUNT_SHORT * file_vec_start;
-    int haystack_end = MIN(file_vec_end * LANES_COUNT_SHORT, scanner->files->length);
+            scanner->files_vec_short_length);
+    int haystack_start = lanes_count * file_vec_start;
+    int haystack_end = MIN(file_vec_end * lanes_count, scanner->files->length);
 
     for (int i = haystack_start; i < haystack_end; i++) {
         if (!swimd_bitset_get(&scanner->scores_prefiltering, i))
@@ -1587,20 +1616,21 @@ static void swimd_scanner_scan_thread_init(SwimdScanner *scanner) {
 }
 
 static void swimd_scanner_d_vec_unit_init(SwimdScanner *scanner, int d_ind) {
-    short* d_unit = malloc(D_VEC_DIM * D_VEC_DIM * LANES_COUNT_SHORT * sizeof(short));
-    memset(d_unit, 0, D_VEC_DIM * D_VEC_DIM * LANES_COUNT_SHORT * sizeof(short));
+    int lanes_count = scanner->lanes_count;
+    short* d_unit = malloc(D_VEC_DIM * D_VEC_DIM * lanes_count * sizeof(short));
+    memset(d_unit, 0, D_VEC_DIM * D_VEC_DIM * lanes_count * sizeof(short));
     for (int i = 1; i < D_VEC_DIM; i++) {
-        short value = d_unit[D_IND(i - 1, 0)];
+        short value = d_unit[D_IND(i - 1, 0, lanes_count)];
         value += scanner->gap_distr_fun[i - 1];
-        for (int j = 0; j < LANES_COUNT_SHORT; j++) {
-            d_unit[D_IND(i, 0) + j] = value;
+        for (int j = 0; j < lanes_count; j++) {
+            d_unit[D_IND(i, 0, lanes_count) + j] = value;
         }
     }
     for (int i = 1; i < D_VEC_DIM; i++) {
-        short value = d_unit[D_IND(0, i - 1)];
+        short value = d_unit[D_IND(0, i - 1, lanes_count)];
         value += scanner->gap_distr_fun[i - 1];
-        for (int j = 0; j < LANES_COUNT_SHORT; j++) {
-            d_unit[D_IND(0, i) + j] = value;
+        for (int j = 0; j < lanes_count; j++) {
+            d_unit[D_IND(0, i, lanes_count) + j] = value;
         }
     }
     scanner->d_vec[d_ind] = d_unit;

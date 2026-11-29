@@ -27,6 +27,13 @@
 #define D_VEC_DIM (SCANNER_MAX_NAME_LENGTH + 1)
 #define PREFILTER_THRESHOLD 0.7
 
+typedef enum {
+    SIMD_NONE = 0,
+    SIMD_SSE2,
+    SIMD_AVX2,
+    SIMD_AVX512
+} SwimdSimdLevel;
+
 typedef struct {
     char *path;
     char *name;
@@ -74,6 +81,31 @@ typedef struct {
     int length;
 } SwimdScannerFileNameVec;
 
+typedef void (*swimd_scanner_simd_scores_fn)(short *d,
+    char *needle,
+    int needle_length,
+    short *haystack_vec,
+    int haystack_vec_length,
+    int haystack_index,
+    short *scores,
+    short *gap_distr_fun,
+    int files_length,
+    short *files_name_lengths
+);
+
+typedef void (*swimd_scanner_simd_prefilter_fn)(
+    uchar *needle_diff_chars,
+    short *needle_diff_chars_frequency,
+    int needle_diff_chars_length,
+    int needle_length,
+    short *haystack_profile_vec,
+    int haystack_profile_char_vec_length,
+    int haystack_vec_index,
+    SwimdBitset *scores_prefiltering,
+    int files_length,
+    bool *all_filtered_out
+);
+
 typedef void (*swimd_scanner_scanning_func)(const char*,
         char*,
         SwimdScannerFileList*,
@@ -93,7 +125,7 @@ typedef struct {
 
     SwimdScannerFileList *files;
     short *files_name_lengths;
-    int files_vec16_length;
+    int files_vec_short_length;
     SwimdScannerFileNameVec *files_name_vec;
     short *files_profile_vec;
     int files_profile_vec_char_length;
@@ -110,6 +142,10 @@ typedef struct {
     int d_vec_count;
     short *gap_distr_fun;
     short *gap_distr_sum;
+    int lanes_count;
+    SwimdSimdLevel simd_lvl;
+    swimd_scanner_simd_scores_fn scores_simd_fn;
+    swimd_scanner_simd_prefilter_fn prefilter_simd_fn;
 
     SwimdThread scan_thread;
     SwimdAutoResetEvent scan_begin;

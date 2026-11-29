@@ -27,11 +27,25 @@
 #define INVALID_HANDLE_VALUE -1
 #endif
 
-int swimd_watch_start_handle_events_from_ms = SWIMD_WATCH_START_HANDLE_EVENTS_FROM_MS;
-int swimd_watch_silent_window_ms = SWIMD_WATCH_SILENT_WINDOW_MS;
-int swimd_watch_poll_interval_ms = SWIMD_WATCH_POLL_INTERVAL_MS;
+static int swimd_watch_start_handle_events_from_ms = SWIMD_WATCH_START_HANDLE_EVENTS_FROM_MS;
+static int swimd_watch_silent_window_ms = SWIMD_WATCH_SILENT_WINDOW_MS;
+static int swimd_watch_poll_interval_ms = SWIMD_WATCH_POLL_INTERVAL_MS;
 
 static void swimd_watch_notification_loop_impl(void *arg);
+
+void swimd_watch_config(int start_handle_events_ms,
+        int silent_window_ms,
+        int poll_interval_ms) {
+    swimd_watch_start_handle_events_from_ms = start_handle_events_ms;
+    swimd_watch_silent_window_ms = silent_window_ms;
+    swimd_watch_poll_interval_ms = poll_interval_ms;
+}
+
+void swimd_watch_config_reset(void) {
+    swimd_watch_start_handle_events_from_ms = SWIMD_WATCH_START_HANDLE_EVENTS_FROM_MS;
+    swimd_watch_silent_window_ms = SWIMD_WATCH_SILENT_WINDOW_MS;
+    swimd_watch_poll_interval_ms = SWIMD_WATCH_POLL_INTERVAL_MS;
+}
 
 #ifdef _WIN32
 

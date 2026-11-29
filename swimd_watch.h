@@ -4,10 +4,6 @@
 #include <stdbool.h>
 #include "swimd_thread.h"
 
-extern int swimd_watch_start_handle_events_from_ms;
-extern int swimd_watch_silent_window_ms;
-extern int swimd_watch_poll_interval_ms;
-
 typedef struct SwimdWatchOwner SwimdWatchOwner;
 typedef void (*swimd_watch_callback)(bool *ignore, SwimdWatchOwner *owner);
 typedef void (*swimd_watch_notification_handler)(SwimdWatchOwner *owner);
@@ -46,7 +42,10 @@ typedef struct SwimdWatchOwner {
     void *argument;
 } SwimdWatchOwner;
 
-
+void swimd_watch_config(int start_handle_events_ms,
+        int silent_window_ms,
+        int poll_interval_ms);
+void swimd_watch_config_reset(void);
 bool swimd_watch_init(SwimdWatchOwner *owner);
 bool swimd_watch_track_path(SwimdWatchOwner *owner, const char* path, bool root);
 bool swimd_watch_begin_tracking(SwimdWatchOwner *owner,

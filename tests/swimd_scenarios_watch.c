@@ -21,9 +21,7 @@ void swimd_scenarios_watch(SwimdCunitTestResult *result) {
     swimd_log_init("watch.log");
     SwimdWatchOwner owner = {0};
 
-    swimd_watch_start_handle_events_from_ms = 0;
-    swimd_watch_silent_window_ms = 0;
-    swimd_watch_poll_interval_ms = 10;
+    swimd_watch_config(0, 0, 10);
 
     swimd_watch_owner_init(&owner);
     swimd_watch_owner_begin_waiting(&owner,
@@ -44,6 +42,7 @@ void swimd_scenarios_watch(SwimdCunitTestResult *result) {
 
 cleanup:
     swimd_watch_owner_end(&owner);
+    swimd_watch_config_reset();
 
     if (!swimd_watch_notification_received) {
         swimd_cunit_fail(result, "Notification hasn't been received");
