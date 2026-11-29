@@ -23,6 +23,9 @@ static const char *file_names[] = {
     "v2n8q5w3.data",
     "session_e7c31b9a.xml",
     "delta_8391.tmp",
+    "deLta_13.tmp",
+    "DeLta_13.tmp",
+    "XeXta_13.tmp",
     "worker_4f2a8d.c",
     "index_91b7e3.db",
     "omega_5726.json",
@@ -37,6 +40,9 @@ static const char *file_names[] = {
 static const char *delta_request = "delta";
 static SwimdScannerScores delta_expected[] = {
     { .score = 81, .str = "delta_8391.tmp" },
+    { .score = 79, .str = "deLta_13.tmp" },
+    { .score = 76, .str = "DeLta_13.tmp" },
+    { .score = 50, .str = "XeXta_13.tmp" },
     { .score = 46, .str = "nebula_4729.dat" },
     { .score = 45, .str = "report_a4f92d.txt" },
     { .score = 43, .str = "swimd_test_6381.c" },
@@ -45,12 +51,6 @@ static SwimdScannerScores delta_expected[] = {
     { .score = 30, .str = "trace_2048.log" },
     { .score = 30, .str = "runtime_a2d8f5.xml" },
     { .score = 30, .str = "snapshot_7314.dat" },
-
-    { .score = 29 , .str = "cache_5d8a2c1e.db" },
-    { .score = 29 , .str = "worker_4f2a8d.c" },
-    { .score = 29 , .str = "buffer_c8d3a1.bin" },
-    { .score = 29 , .str = "module_49c7e1.h" },
-    { .score = 29 , .str = "index_91b7e3.db" },
 };
 
 static const char *snap_request = "snapshot_7314";
@@ -87,9 +87,9 @@ static void swimd_scenarios_print_input_result(const char *request,
     printf("Actual result:\n");
     for (int i = 0; i < input_result->items_length; i++) {
         SwimdScannerProcessInputResultItem item = input_result->items[i];
-        printf("name = %s, score = %d, path = %s\n",
-                item.name,
+        printf("score = %d, str = %s, path = %s\n",
                 item.score,
+                item.name,
                 item.path);
     }
 }

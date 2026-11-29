@@ -19,6 +19,14 @@
 #define SCANNER_MAX_PATH_LENGTH 4096
 #define SCANNER_MAX_NAME_LENGTH 255
 
+#define ERROR_THRESHOLD 0.2
+#define LEN_DIFF_ERROR_COST 0.3
+#define SUB_PENALTY -9
+#define MATCH_STRICT_REWARD 9
+#define MATCH_CASE_INSENSITIVE_REWARD 5
+#define D_VEC_DIM (SCANNER_MAX_NAME_LENGTH + 1)
+#define PREFILTER_THRESHOLD 0.7
+
 typedef struct {
     char *path;
     char *name;
@@ -44,14 +52,14 @@ typedef struct {
 typedef struct SwimdScannerFolderStruct
 {
     char *name;
-    int name_length;
+    short name_length;
     SwimdScannerFolderStructList folder_lst;
     struct SwimdScannerFolderStruct *parent;
 } SwimdScannerFolderStruct;
 
 typedef struct {
     char *name;
-    int name_length;
+    short name_length;
     SwimdScannerFolderStruct *folder;
 } SwimdScannerFile;
 
@@ -84,6 +92,7 @@ typedef struct {
     SwimdWatchOwner *watch_owner;
 
     SwimdScannerFileList *files;
+    short *files_name_lengths;
     int files_vec16_length;
     SwimdScannerFileNameVec *files_name_vec;
     short *files_profile_vec;
