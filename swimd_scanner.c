@@ -163,7 +163,6 @@ static int swimd_scanner_lanes_count(void) {
             return 8;
         case SIMD_AVX2:
             return 16;
-            break;
         case SIMD_AVX512:
             return 32;
     }

@@ -79,7 +79,7 @@
 #define vec_sub_epi16 _mm512_sub_epi16
 #define vec_max_epi16 _mm512_max_epi16
 #define vec_mask_move16 _mm512_maskz_mov_epi16
-#define vec_not_mask_move16(m, a) _mm512_maskz_mov_epi16(!m, a)
+#define vec_not_mask_move16(m, a) _mm512_maskz_mov_epi16(~m, a)
 
 #else
     #error "Unsupported SIMD_LVL"
