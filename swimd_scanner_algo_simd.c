@@ -8,77 +8,77 @@
 
 #if SIMD_LVL == sse2
 
-#define FN_SUFF _sse2
+#define FN_SUFF           _sse2
 #define LANES_COUNT_SHORT 8
-#define Vector __m128i
-#define MaskShort __m128i
+#define Vector            __m128i
+#define MaskShort         __m128i
 
-#define vec_set1_epi16 _mm_set1_epi16
-#define vec_setzero _mm_setzero_si128
-#define vec_cmpgt_epi16 _mm_cmpgt_epi16
-#define vec_cmpeq_epi16 _mm_cmpeq_epi16
-#define vec_and_vec _mm_and_si128
-#define vec_and_vec_mask _mm_and_si128
-#define vec_andnot_vec _mm_andnot_si128
-#define vec_or_vec _mm_or_si128
-#define vec_or_vec_mask _mm_or_si128
-#define vec_xor_vec _mm_xor_si128
-#define vec_loadu_vec _mm_loadu_si128
-#define vec_storeu_vec _mm_storeu_si128
-#define vec_add_epi16 _mm_add_epi16
-#define vec_sub_epi16 _mm_sub_epi16
-#define vec_max_epi16 _mm_max_epi16
-#define vec_mask_move16 _mm_and_si128
+#define vec_set1_epi16      _mm_set1_epi16
+#define vec_setzero         _mm_setzero_si128
+#define vec_cmpgt_epi16     _mm_cmpgt_epi16
+#define vec_cmpeq_epi16     _mm_cmpeq_epi16
+#define vec_and_vec         _mm_and_si128
+#define vec_and_vec_mask    _mm_and_si128
+#define vec_andnot_vec      _mm_andnot_si128
+#define vec_or_vec          _mm_or_si128
+#define vec_or_vec_mask     _mm_or_si128
+#define vec_xor_vec         _mm_xor_si128
+#define vec_loadu_vec       _mm_loadu_si128
+#define vec_storeu_vec      _mm_storeu_si128
+#define vec_add_epi16       _mm_add_epi16
+#define vec_sub_epi16       _mm_sub_epi16
+#define vec_max_epi16       _mm_max_epi16
+#define vec_mask_move16     _mm_and_si128
 #define vec_not_mask_move16 _mm_andnot_si128
 
 #elif SIMD_LVL == avx2
 
-#define FN_SUFF _avx2
+#define FN_SUFF           _avx2
 #define LANES_COUNT_SHORT 16
-#define Vector __m256i
-#define MaskShort __m256i
+#define Vector            __m256i
+#define MaskShort         __m256i
 
-#define vec_set1_epi16 _mm256_set1_epi16
-#define vec_setzero _mm256_setzero_si256
-#define vec_cmpgt_epi16 _mm256_cmpgt_epi16
-#define vec_cmpeq_epi16 _mm256_cmpeq_epi16
-#define vec_and_vec _mm256_and_si256
-#define vec_and_vec_mask _mm256_and_si256
-#define vec_andnot_vec _mm256_andnot_si256
-#define vec_or_vec _mm256_or_si256
-#define vec_or_vec_mask _mm256_or_si256
-#define vec_xor_vec _mm256_xor_si256
-#define vec_loadu_vec _mm256_loadu_si256
-#define vec_storeu_vec _mm256_storeu_si256
-#define vec_add_epi16 _mm256_add_epi16
-#define vec_sub_epi16 _mm256_sub_epi16
-#define vec_max_epi16 _mm256_max_epi16
-#define vec_mask_move16 _mm256_and_si256
+#define vec_set1_epi16      _mm256_set1_epi16
+#define vec_setzero         _mm256_setzero_si256
+#define vec_cmpgt_epi16     _mm256_cmpgt_epi16
+#define vec_cmpeq_epi16     _mm256_cmpeq_epi16
+#define vec_and_vec         _mm256_and_si256
+#define vec_and_vec_mask    _mm256_and_si256
+#define vec_andnot_vec      _mm256_andnot_si256
+#define vec_or_vec          _mm256_or_si256
+#define vec_or_vec_mask     _mm256_or_si256
+#define vec_xor_vec         _mm256_xor_si256
+#define vec_loadu_vec       _mm256_loadu_si256
+#define vec_storeu_vec      _mm256_storeu_si256
+#define vec_add_epi16       _mm256_add_epi16
+#define vec_sub_epi16       _mm256_sub_epi16
+#define vec_max_epi16       _mm256_max_epi16
+#define vec_mask_move16     _mm256_and_si256
 #define vec_not_mask_move16 _mm256_andnot_si256
 
 #elif SIMD_LVL == avx512
 
-#define FN_SUFF _avx512
+#define FN_SUFF           _avx512
 #define LANES_COUNT_SHORT 32
-#define Vector __m512i
-#define MaskShort __mmask32
+#define Vector            __m512i
+#define MaskShort         __mmask32
 
-#define vec_set1_epi16 _mm512_set1_epi16
-#define vec_setzero _mm512_setzero_si512
-#define vec_cmpgt_epi16 _mm512_cmpgt_epi16_mask
-#define vec_cmpeq_epi16 _mm512_cmpeq_epi16_mask
-#define vec_and_vec _mm512_and_si512
-#define vec_and_vec_mask(a, b) ((a) & (b))
-#define vec_andnot_vec _mm512_andnot_si512
-#define vec_or_vec _mm512_or_si512
-#define vec_or_vec_mask(a, b) ((a) | (b))
-#define vec_xor_vec _mm512_xor_si512
-#define vec_loadu_vec _mm512_loadu_si512
-#define vec_storeu_vec _mm512_storeu_si512
-#define vec_add_epi16 _mm512_add_epi16
-#define vec_sub_epi16 _mm512_sub_epi16
-#define vec_max_epi16 _mm512_max_epi16
-#define vec_mask_move16 _mm512_maskz_mov_epi16
+#define vec_set1_epi16            _mm512_set1_epi16
+#define vec_setzero               _mm512_setzero_si512
+#define vec_cmpgt_epi16           _mm512_cmpgt_epi16_mask
+#define vec_cmpeq_epi16           _mm512_cmpeq_epi16_mask
+#define vec_and_vec               _mm512_and_si512
+#define vec_and_vec_mask(a, b)    ((a) & (b))
+#define vec_andnot_vec            _mm512_andnot_si512
+#define vec_or_vec                _mm512_or_si512
+#define vec_or_vec_mask(a, b)     ((a) | (b))
+#define vec_xor_vec               _mm512_xor_si512
+#define vec_loadu_vec             _mm512_loadu_si512
+#define vec_storeu_vec            _mm512_storeu_si512
+#define vec_add_epi16             _mm512_add_epi16
+#define vec_sub_epi16             _mm512_sub_epi16
+#define vec_max_epi16             _mm512_max_epi16
+#define vec_mask_move16           _mm512_maskz_mov_epi16
 #define vec_not_mask_move16(m, a) _mm512_maskz_mov_epi16(~m, a)
 
 #else
