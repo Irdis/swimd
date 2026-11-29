@@ -15,6 +15,9 @@
 #define SCANNER_GIT   0
 #define SCANNER_FILES 1
 #define SCANNER_COUNT 2
+#define SCANNER_TYPE_STR(x) \
+    ((x) == SCANNER_GIT ? "SCANNER_GIT" : \
+     (x) == SCANNER_FILES ? "SCANNER_FILES" : "UNKNOWN")
 
 #define SCANNER_MAX_PATH_LENGTH 4096
 #define SCANNER_MAX_NAME_LENGTH 255
@@ -114,6 +117,8 @@ typedef void (*swimd_scanner_scanning_func)(const char*,
         bool);
 
 typedef struct {
+    int scanner_type;
+
     char *needle;
     int needle_length;
 

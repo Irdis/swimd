@@ -333,6 +333,7 @@ static void swimd_scanner_scanners_init(void) {
     for (int i = 0; i < SCANNER_COUNT; i++) {
         SwimdScanner *scanner = &swimd_scanner_scanners[i];
 
+        scanner->scanner_type = i;
         // all other flags should return into they natural position naturaly
         scanner->scan_terminated = false;
         scanner->simd_lvl = swimd_simd_level;
@@ -1524,7 +1525,7 @@ static void swimd_scanner_watch_scanner_callback(bool *ignore, SwimdWatchOwner *
 }
 
 static void swimd_scanner_start_scanning(const char *root_path, SwimdScanner *scanner, bool refreshing) {
-    swimd_log_append(SWIMD_INFO, "Scanning path started, refreshing=%d, path=%s", refreshing, root_path);
+    swimd_log_append(SWIMD_INFO, "Scanning path started, scanner=%s, refreshing=%d, path=%s", SCANNER_TYPE_STR(scanner->scanner_type), refreshing, root_path);
 
     SwimdScannerFileList *files = malloc(sizeof(SwimdScannerFileList));
     SwimdScannerFolderStruct *folders = malloc(sizeof(SwimdScannerFolderStruct));
@@ -1566,11 +1567,11 @@ static void swimd_scanner_start_scanning(const char *root_path, SwimdScanner *sc
 
     swimd_crit_unlock(&scanner->scan_state_swap);
 
-    swimd_log_append(SWIMD_INFO, "Scanning path completed");
+    swimd_log_append(SWIMD_INFO, "Scanning path completed, scanner=%s", SCANNER_TYPE_STR(scanner->scanner_type));
 }
 
 static void swimd_scanner_scanning_loop_impl(SwimdScanner *scanner) {
-    swimd_log_append(SWIMD_INFO, "Scanning loop start");
+    swimd_log_append(SWIMD_INFO, "Scanning loop start, scanner=%s", SCANNER_TYPE_STR(scanner->scanner_type));
     while (1) {
         swimd_are_wait(&scanner->scan_begin);
 
@@ -1589,7 +1590,7 @@ static void swimd_scanner_scanning_loop_impl(SwimdScanner *scanner) {
 
         swimd_mre_set(&scanner->scan_finished);
     }
-    swimd_log_append(SWIMD_INFO, "Scanning loop exit");
+    swimd_log_append(SWIMD_INFO, "Scanning loop exit, scanner=%s", SCANNER_TYPE_STR(scanner->scanner_type));
 }
 
 static SwimdThreadCallbackResult SwimdThreadCallbackSpecifier swimd_scanner_scanning_loop_git(SwimdThreadCallbackArg lp_param) {
