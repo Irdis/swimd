@@ -51,7 +51,12 @@ _Static_assert((EST_PACK_VEC_SIMD_SIZE * LANES_COUNT_MIN) % 64 == 0,
 _Static_assert((EST_PACK_VEC_SEQ_SIZE) % 64 == 0,
         "pack must cover whole bitset words");
 
-#define EST_PARALLEL_ENABLED 1
+// #define FORCE_EST_NON_PARALLEL 1
+// #define FORCE_SIMD_NONE 1
+// #define FORCE_SIMD_SSE2 1
+// #define FORCE_SIMD_AVX2 1
+// #define FORCE_SIMD_AVX512 1
+
 static int GAP_PENALTY[][2] = {
     { -12, 1 },
     { -11, 4 },
@@ -390,7 +395,23 @@ static void swimd_scanner_scanners_request_lock_free(void) {
 
 void swimd_scanner_simd_level(void) {
     SwimdSimdLevel lvl = swimd_scanner_detect_simd();
+    bool is_forced = false;
+#ifdef FORCE_SIMD_NONE
     lvl = SIMD_NONE;
+    is_forced = true;
+#endif
+#ifdef FORCE_SIMD_SSE2
+    lvl = SIMD_SSE2;
+    is_forced = true;
+#endif
+#ifdef FORCE_SIMD_AVX2
+    lvl = SIMD_AVX2;
+    is_forced = true;
+#endif
+#ifdef FORCE_SIMD_AVX512
+    lvl = SIMD_AVX512;
+    is_forced = true;
+#endif
     const char *lvl_info;
     switch (lvl) {
         case SIMD_NONE:
@@ -407,7 +428,7 @@ void swimd_scanner_simd_level(void) {
             break;
     }
     swimd_simd_level = lvl;
-    swimd_log_append(SWIMD_INFO, "Simd support level: %s", lvl_info);
+    swimd_log_append(SWIMD_INFO, "Simd support level=%s, is_forced=%d", lvl_info, is_forced);
 }
 
 void swimd_scanner_global_init(const char *log_path) {
@@ -1339,7 +1360,6 @@ static void swimd_scanner_simd_scores_flat(SwimdScanner *scanner,
             continue;
 
         scanner->scores_simd_fn(
-        // swimd_scanner_simd_haystack_scores_sse2(
             scanner->d_vec[d_ind],
             scanner->needle,
             scanner->needle_length,
@@ -1355,7 +1375,7 @@ static void swimd_scanner_simd_scores_flat(SwimdScanner *scanner,
 }
 
 static void swimd_scanner_simd_scores(SwimdScanner *scanner) {
-#ifndef EST_PARALLEL_ENABLED
+#ifdef FORCE_EST_NON_PARALLEL
 
     swimd_scanner_prefilter_and_score(scanner, 0, scanner->files_vec_short_length, 0);
     return;
