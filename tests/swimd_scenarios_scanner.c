@@ -24,7 +24,7 @@ static const char *file_names[] = {
     "session_e7c31b9a.xml",
     "delta_8391.tmp",
     "deLta_13.tmp",
-    "DeLta_13.tmp",
+    "DeLta_131.tmp",
     "XeXta_13.tmp",
     "worker_4f2a8d.c",
     "index_91b7e3.db",
@@ -41,7 +41,7 @@ static const char *delta_request = "delta";
 static SwimdScannerScores delta_expected[] = {
     { .score = 81, .str = "delta_8391.tmp" },
     { .score = 79, .str = "deLta_13.tmp" },
-    { .score = 76, .str = "DeLta_13.tmp" },
+    { .score = 75, .str = "DeLta_131.tmp" },
     { .score = 50, .str = "XeXta_13.tmp" },
     { .score = 46, .str = "nebula_4729.dat" },
     { .score = 45, .str = "report_a4f92d.txt" },

@@ -433,6 +433,7 @@ int main(int argc, char **argv)
 
         nob_cmd_append(&cmd, MSVC_CC);
         nob_cmd_append(&cmd, MSVC_SUBMODULE_CFLAGS);
+        nob_cmd_append(&cmd, "/arch:AVX2");
         nob_cmd_append(&cmd, "-DSIMD_LVL=avx2");
         cmd_add_debug_print_ifdef(&cmd);
         nob_cmd_append(&cmd, MSVC_SCANNER_INCLUDES);
@@ -442,6 +443,7 @@ int main(int argc, char **argv)
 
         nob_cmd_append(&cmd, MSVC_CC);
         nob_cmd_append(&cmd, MSVC_SUBMODULE_CFLAGS);
+        nob_cmd_append(&cmd, "/arch:AVX512");
         nob_cmd_append(&cmd, "-DSIMD_LVL=avx512");
         cmd_add_debug_print_ifdef(&cmd);
         nob_cmd_append(&cmd, MSVC_SCANNER_INCLUDES);
