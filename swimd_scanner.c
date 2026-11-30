@@ -390,7 +390,6 @@ static void swimd_scanner_scanners_request_lock_free(void) {
 
 void swimd_scanner_simd_level(void) {
     SwimdSimdLevel lvl = swimd_scanner_detect_simd();
-    lvl = SIMD_NONE;
     const char *lvl_info;
     switch (lvl) {
         case SIMD_NONE:
