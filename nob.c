@@ -31,6 +31,7 @@
     "build\\swimd_thread.obj", \
     "build\\swimd_log.obj", \
     "build\\swimd_watch.obj", \
+    "build\\swimd_scanner_algo_seq.obj", \
     "build\\swimd_scanner_algo_sse2.obj", \
     "build\\swimd_scanner_algo_avx2.obj", \
     "build\\swimd_scanner_algo_avx512.obj", \
@@ -59,6 +60,7 @@
     "build/swimd_thread.o", \
     "build/swimd_log.o", \
     "build/swimd_watch.o", \
+    "build/swimd_scanner_algo_seq.o", \
     "build/swimd_scanner_algo_sse2.o", \
     "build/swimd_scanner_algo_avx2.o", \
     "build/swimd_scanner_algo_avx512.o", \
@@ -80,6 +82,7 @@
     "build/swimd_thread.o", \
     "build/swimd_log.o", \
     "build/swimd_watch.o", \
+    "build/swimd_scanner_algo_seq.o", \
     "build/swimd_scanner_algo_sse2.o", \
     "build/swimd_scanner_algo_avx2.o", \
     "build/swimd_scanner_algo_avx512.o", \
@@ -308,6 +311,14 @@ int main(int argc, char **argv)
         if (!nob_cmd_run(&cmd)) return 1;
 
         cmd_add_cc(&cmd, &opt);
+        nob_cmd_append(&cmd, CC_SUBMODULE_CFLAGS);
+        cmd_add_debug_print_ifdef(&cmd);
+        nob_cmd_append(&cmd, CC_INCLUDES);
+        nob_cmd_append(&cmd, "-c", "swimd_scanner_algo_seq.c");
+        nob_cmd_append(&cmd, "-o", "build/swimd_scanner_algo_seq.o");
+        if (!nob_cmd_run(&cmd)) return 1;
+
+        cmd_add_cc(&cmd, &opt);
         nob_cmd_append(&cmd, CC_SUBMODULE_CFLAGS, "-msse2");
         nob_cmd_append(&cmd, "-DSIMD_LVL=sse2");
         cmd_add_debug_print_ifdef(&cmd);
@@ -401,6 +412,14 @@ int main(int argc, char **argv)
         cmd_add_debug_print_ifdef(&cmd);
         nob_cmd_append(&cmd, "/c", "swimd_watch.c");
         nob_cmd_append(&cmd, "/Fo:build\\swimd_watch.obj");
+        if (!nob_cmd_run(&cmd)) return 1;
+
+        nob_cmd_append(&cmd, MSVC_CC);
+        nob_cmd_append(&cmd, MSVC_SUBMODULE_CFLAGS);
+        cmd_add_debug_print_ifdef(&cmd);
+        nob_cmd_append(&cmd, MSVC_SCANNER_INCLUDES);
+        nob_cmd_append(&cmd, "/c", "swimd_scanner_algo_seq.c");
+        nob_cmd_append(&cmd, "/Fo:build\\swimd_scanner_algo_seq.obj");
         if (!nob_cmd_run(&cmd)) return 1;
 
         nob_cmd_append(&cmd, MSVC_CC);

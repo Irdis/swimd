@@ -129,16 +129,17 @@ typedef struct {
     SwimdWatchOwner *watch_owner;
 
     SwimdScannerFileList *files;
+    SwimdScannerFolderStruct *folders;
     short *files_name_lengths;
+
     int files_vec_short_length;
     SwimdScannerFileNameVec *files_name_vec;
     short *files_profile_vec;
     int files_profile_vec_char_length;
+    int est_thread_vec_pack_size;
 
-    SwimdScannerFolderStruct *folders;
     short *scores;
     SwimdBitset scores_prefiltering;
-    int prefilter_candidates_count;
     int scores_length;
     SwimdHeap* scores_heaps;
     int scores_heaps_count;
@@ -147,6 +148,7 @@ typedef struct {
     int d_vec_count;
     short *gap_distr_fun;
     short *gap_distr_sum;
+
     int lanes_count;
     SwimdSimdLevel simd_lvl;
     swimd_scanner_simd_scores_fn scores_simd_fn;
@@ -163,6 +165,7 @@ typedef struct {
     volatile bool scan_in_progress;
     volatile bool scan_is_refreshing;
     volatile bool scan_terminated;
+
     char *scan_path;
     char *base_path;
     int scan_files_count;

@@ -1,0 +1,31 @@
+#ifndef SWIMD_SCANNER_SMITHWATERMAN_SEQ_H
+#define SWIMD_SCANNER_SMITHWATERMAN_SEQ_H
+
+#include "swimd_bitset.h"
+
+void swimd_scanner_simd_haystack_scores_seq(short *d,
+    char *needle,
+    int needle_length,
+    short *haystack_vec,
+    int haystack_vec_length,
+    int haystack_index,
+    short *scores,
+    short *gap_distr_fun,
+    int files_length,
+    short *files_name_lengths
+);
+
+void swimd_scanner_simd_haystack_prefilter_seq(
+    uchar *needle_diff_chars,
+    short *needle_diff_chars_frequency,
+    int needle_diff_chars_length,
+    int needle_length,
+    short *haystack_profile_vec,
+    int haystack_profile_char_vec_length,
+    int haystack_vec_index,
+    SwimdBitset *scores_prefiltering,
+    int files_length,
+    bool *all_filtered_out
+);
+
+#endif // SWIMD_SCANNER_SMITHWATERMAN_SEQ_H

@@ -23,6 +23,7 @@
 #include "swimd_log.h"
 #include "swimd_watch.h"
 #include "swimd_scanner.h"
+#include "swimd_scanner_algo_seq.h"
 #include "swimd_scanner_algo_sse2.h"
 #include "swimd_scanner_algo_avx2.h"
 #include "swimd_scanner_algo_avx512.h"
@@ -43,8 +44,11 @@
 #define EST_MIN_TRIGGER_FILE_COUNT 5000
 
 // should be aligned with the fact that prefilter works in 64 bit units
-#define EST_PACK_VEC_SIZE 32
-_Static_assert((EST_PACK_VEC_SIZE * LANES_COUNT_MIN) % 64 == 0,
+#define EST_PACK_VEC_SIMD_SIZE 32
+_Static_assert((EST_PACK_VEC_SIMD_SIZE * LANES_COUNT_MIN) % 64 == 0,
+        "pack must cover whole bitset words");
+#define EST_PACK_VEC_SEQ_SIZE 64
+_Static_assert((EST_PACK_VEC_SEQ_SIZE) % 64 == 0,
         "pack must cover whole bitset words");
 
 #define EST_PARALLEL_ENABLED 1
@@ -53,7 +57,6 @@ static int GAP_PENALTY[][2] = {
     { -11, 4 },
     { -10, -1 }
 };
-#define Vector __m256i
 #define D_VEC_DIM (SCANNER_MAX_NAME_LENGTH + 1)
 #define D_IND(i, j, lanes_count) (D_VEC_DIM * (lanes_count) * (i) + \
             (lanes_count) * (j))
@@ -169,6 +172,18 @@ static int swimd_scanner_lanes_count(void) {
     return 1;
 }
 
+static int swimd_scanner_est_thread_vec_pack_size(void) {
+    switch (swimd_simd_level) {
+        case SIMD_NONE:
+            return EST_PACK_VEC_SEQ_SIZE;
+        case SIMD_SSE2:
+        case SIMD_AVX2:
+        case SIMD_AVX512:
+            return EST_PACK_VEC_SIMD_SIZE;
+    }
+    return 1;
+}
+
 static SwimdSimdLevel swimd_scanner_detect_simd(void) {
     int r[4];
 
@@ -225,13 +240,14 @@ static bool swimd_scanner_directory_exists(const char *path) {
 
 static swimd_scanner_simd_scores_fn swimd_scanner_get_score_fn(SwimdSimdLevel lvl) {
     switch (lvl) {
+        case SIMD_NONE:
+            return &swimd_scanner_simd_haystack_scores_seq;
         case SIMD_SSE2:
             return &swimd_scanner_simd_haystack_scores_sse2;
         case SIMD_AVX2:
             return &swimd_scanner_simd_haystack_scores_avx2;
         case SIMD_AVX512:
             return &swimd_scanner_simd_haystack_scores_avx512;
-        case SIMD_NONE:
         default:
             return NULL;
     }
@@ -240,13 +256,14 @@ static swimd_scanner_simd_scores_fn swimd_scanner_get_score_fn(SwimdSimdLevel lv
 
 static swimd_scanner_simd_prefilter_fn swimd_scanner_get_prefilter_fn(SwimdSimdLevel lvl) {
     switch (lvl) {
+        case SIMD_NONE:
+            return &swimd_scanner_simd_haystack_prefilter_seq;
         case SIMD_SSE2:
             return &swimd_scanner_simd_haystack_prefilter_sse2;
         case SIMD_AVX2:
             return &swimd_scanner_simd_haystack_prefilter_avx2;
         case SIMD_AVX512:
             return &swimd_scanner_simd_haystack_prefilter_avx512;
-        case SIMD_NONE:
         default:
             return NULL;
     }
@@ -267,9 +284,10 @@ static void swimd_scanner_worker_prefilter_and_score(SwimdScannerEstWrokers* est
         int task_index = atomic_fetch_add(&est_workers->task_index, 1);
         if (task_index >= est_workers->total_task_count)
             break;
+        int est_thread_vec_pack_size = est_workers->scanner->est_thread_vec_pack_size;
         swimd_scanner_prefilter_and_score(est_workers->scanner,
-                task_index * EST_PACK_VEC_SIZE,
-                EST_PACK_VEC_SIZE,
+                task_index * est_thread_vec_pack_size,
+                est_thread_vec_pack_size,
                 thread_index);
     }
 }
@@ -340,6 +358,7 @@ static void swimd_scanner_scanners_init(void) {
         scanner->lanes_count = swimd_scanner_lanes_count();
         scanner->scores_simd_fn = swimd_scanner_get_score_fn(swimd_simd_level);
         scanner->prefilter_simd_fn = swimd_scanner_get_prefilter_fn(swimd_simd_level);
+        scanner->est_thread_vec_pack_size = swimd_scanner_est_thread_vec_pack_size();
 
         SwimdWatchOwner *watch_owner = malloc(sizeof(SwimdWatchOwner));
 
@@ -371,6 +390,7 @@ static void swimd_scanner_scanners_request_lock_free(void) {
 
 void swimd_scanner_simd_level(void) {
     SwimdSimdLevel lvl = swimd_scanner_detect_simd();
+    lvl = SIMD_NONE;
     const char *lvl_info;
     switch (lvl) {
         case SIMD_NONE:
@@ -1347,7 +1367,7 @@ static void swimd_scanner_simd_scores(SwimdScanner *scanner) {
         return;
     }
     swimd_scanner_est_workers.total_task_count = CEIL_DIV(scanner->files_vec_short_length,
-            EST_PACK_VEC_SIZE);
+            scanner->est_thread_vec_pack_size);
     swimd_scanner_est_workers.task_index = 0;
     swimd_scanner_est_workers.scanner = scanner;
 
