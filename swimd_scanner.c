@@ -395,7 +395,6 @@ static void swimd_scanner_scanners_request_lock_free(void) {
 
 void swimd_scanner_simd_level(void) {
     SwimdSimdLevel lvl = swimd_scanner_detect_simd();
-<<<<<<< HEAD
     bool is_forced = false;
 #ifdef FORCE_SIMD_NONE
     lvl = SIMD_NONE;
@@ -413,8 +412,6 @@ void swimd_scanner_simd_level(void) {
     lvl = SIMD_AVX512;
     is_forced = true;
 #endif
-=======
->>>>>>> d652ae5bf7dc4bb5157db7f82a7a34faccca64a7
     const char *lvl_info;
     switch (lvl) {
         case SIMD_NONE:

@@ -24,7 +24,6 @@
 
 #define MAX(a,b) ((a) > (b) ? (a) : (b))
 #define MIN(a,b) ((a) < (b) ? (a) : (b))
-#define MAX_PATH_LENGTH 300
 
 typedef struct  {
     bool interactive;
@@ -37,9 +36,9 @@ typedef struct  {
 
 static void swimd_cli_get_current_dir(char *dir) {
 #ifdef _WIN32
-    _getcwd(dir, MAX_PATH_LENGTH);
+    _getcwd(dir, SCANNER_MAX_PATH_LENGTH);
 #else
-    getcwd(dir, MAX_PATH_LENGTH);
+    getcwd(dir, SCANNER_MAX_PATH_LENGTH);
 #endif
 }
 
@@ -112,7 +111,7 @@ static bool swimd_cli_parse_args(SwimdCliArgs *res, int argc, char **argv) {
     }
 
     if (res->path == NULL) {
-        res->path = malloc(MAX_PATH_LENGTH);
+        res->path = malloc(SCANNER_MAX_PATH_LENGTH);
         swimd_cli_get_current_dir(res->path);
     }
 
@@ -141,10 +140,7 @@ static void swimd_cli_run_bench(SwimdScanner *scanner, SwimdCliArgs *args, doubl
     while (1) {
         double input_beg = swimd_scanner_now_us();
         SwimdScannerProcessInputResult input_result = {0};
-        swimd_scanner_scan_process_input(args->needle,
-                args->top,
-                &input_result,
-                scanner);
+        swimd_scanner_scan_process_input(args->needle, args->top, &input_result, scanner);
         swimd_scanner_scan_process_input_free(&input_result);
         double input_end = swimd_scanner_now_us();
 

@@ -12,9 +12,7 @@
 
 static SwimdCunitTest swimd_tests[] = {
     { .name = "swimd_scenarios_watch", .fn = &swimd_scenarios_watch },
-    { .name = "swimd_scenarios_file_scanning", .fn = &swimd_scenarios_file_scanning },
-    // todo: need to make max name limit a configurable parameter in order not to run into the actual limits
-    // { .name = "swimd_scenarios_long_name", .fn = &swimd_scenarios_long_name }
+    { .name = "swimd_scenarios_file_scanning", .fn = &swimd_scenarios_file_scanning }
 };
 
 int main() {
