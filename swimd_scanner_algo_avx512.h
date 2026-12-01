@@ -11,6 +11,7 @@ void swimd_scanner_simd_haystack_scores_avx512(short *d,
     int haystack_index,
     short *scores,
     short *gap_distr_fun,
+    short *gap_distr_sum,
     int files_length,
     short *files_name_lengths
 );

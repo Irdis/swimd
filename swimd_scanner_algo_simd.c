@@ -1,4 +1,5 @@
 #include <immintrin.h>
+#include <string.h>
 
 #include "swimd_scanner.h"
 
@@ -85,8 +86,7 @@
     #error "Unsupported SIMD_LVL"
 #endif
 
-#define D_IND(i, j) (D_VEC_DIM * LANES_COUNT_SHORT * (i) + \
-            LANES_COUNT_SHORT * (j))
+#define D_IND(j) (LANES_COUNT_SHORT * (j))
 #define ABS(x) ((x) < 0 ? -(x) : (x))
 
 #define FUNC_IMPL(a, b) a##b
@@ -128,6 +128,7 @@ void FUNC(swimd_scanner_simd_haystack_scores, FN_SUFF)(short *d,
     int haystack_index,
     short *scores,
     short *gap_distr_fun,
+    short *gap_distr_sum,
     int files_length,
     short *files_name_lengths
 ) {
@@ -137,22 +138,30 @@ void FUNC(swimd_scanner_simd_haystack_scores, FN_SUFF)(short *d,
     Vector eq_reward = vec_set1_epi16(MATCH_STRICT_REWARD);
     Vector cis_reward = vec_set1_epi16(MATCH_CASE_INSENSITIVE_REWARD);
 
+    for (int i = 0; i < haystack_max_length + 1; i++) {
+        vec_storeu_vec((Vector*)&d[D_IND(i)], vec_set1_epi16(gap_distr_sum[i]));
+    }
+
+    Vector vdiag = vec_setzero();
+    Vector vleft = vec_setzero();
+    Vector vup = vec_setzero();
+    Vector vcur = vec_setzero();
+
     for (int i = 1; i <= needle_length; i++) {
+        vup = vec_set1_epi16(gap_distr_sum[i - 1]);
+        vcur = vec_set1_epi16(gap_distr_sum[i]);
+
         Vector gap_pen_i = vec_set1_epi16(gap_distr_fun[i - 1]);
         Vector va = vec_set1_epi16(needle[i - 1]);
         Vector vca = swimd_scanner_simd_az_inverse_case(va);
         for (int j = 1; j <= haystack_max_length; j++) {
             Vector gap_pen_j = vec_set1_epi16(gap_distr_fun[j - 1]);
             Vector vb = vec_loadu_vec((Vector const*)&haystack_vec[LANES_COUNT_SHORT * (j - 1)]);
-            Vector vdiag = vec_loadu_vec((Vector const*)&d[
-                    D_IND(i - 1, j - 1)
-            ]);
-            Vector vleft = vec_loadu_vec((Vector const*)&d[
-                    D_IND(i, j - 1)
-            ]);
-            Vector vup = vec_loadu_vec((Vector const*)&d[
-                    D_IND(i - 1, j)
-            ]);
+
+            vdiag = vup;
+            vleft = vcur;
+
+            vup = vec_loadu_vec((Vector const*)&d[D_IND(j)]);
 
             MaskShort strict_eq = vec_cmpeq_epi16(va, vb);
             MaskShort caseinsensitive_eq = vec_cmpeq_epi16(vca, vb);
@@ -169,9 +178,8 @@ void FUNC(swimd_scanner_simd_haystack_scores, FN_SUFF)(short *d,
 
             Vector o = vec_max_epi16(o1, o2);
             o = vec_max_epi16(o, o3);
-            vec_storeu_vec((Vector*)&d[
-                    D_IND(i, j)
-            ], o);
+            vec_storeu_vec((Vector*)&d[D_IND(j)], o);
+            vcur = o;
         }
     }
     for (int i = 0; i < LANES_COUNT_SHORT; i++) {
@@ -179,7 +187,7 @@ void FUNC(swimd_scanner_simd_haystack_scores, FN_SUFF)(short *d,
         if (file_index >= files_length)
             break;
         short file_name_length = files_name_lengths[file_index];
-        scores[file_index] = d[D_IND(needle_length, file_name_length) + i];
+        scores[file_index] = d[D_IND(file_name_length) + i];
     }
 }
 

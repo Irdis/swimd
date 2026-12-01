@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "swimd_scanner.h"
 
 #define ABS(x) ((x) < 0 ? -(x) : (x))
@@ -12,15 +14,25 @@ void swimd_scanner_simd_haystack_scores_seq(short *d,
     int haystack_index,
     short *scores,
     short *gap_distr_fun,
+    short *gap_distr_sum,
     int files_length,
     short *files_name_lengths
 ) {
     (void)files_length;
-    int sub_pen = SUB_PENALTY;
-    int eq_reward = MATCH_STRICT_REWARD;
-    int cis_reward = MATCH_CASE_INSENSITIVE_REWARD;
+    short sub_pen = SUB_PENALTY;
+    short eq_reward = MATCH_STRICT_REWARD;
+    short cis_reward = MATCH_CASE_INSENSITIVE_REWARD;
+    memcpy(d, gap_distr_sum, (haystack_vec_length + 1) * sizeof(short));
+
+    short vdiag = 0;
+    short vleft = 0;
+    short vup = 0;
+    short vcur = 0;
 
     for (int i = 1; i <= needle_length; i++) {
+        vup = gap_distr_sum[i - 1];
+        vcur = gap_distr_sum[i];
+
         short gap_pen_i = gap_distr_fun[i - 1];
         short va = needle[i - 1];
         short vca = ('a' <= va && va <= 'z') || ('A' <= va && va <= 'Z')
@@ -29,9 +41,9 @@ void swimd_scanner_simd_haystack_scores_seq(short *d,
         for (int j = 1; j <= haystack_vec_length; j++) {
             short gap_pen_j = gap_distr_fun[j - 1];
             short vb = haystack_vec[j - 1];
-            short vdiag = d[D_IND(i - 1, j - 1)];
-            short vleft = d[D_IND(i, j - 1)];
-            short vup = d[D_IND(i - 1, j)];
+            vdiag = vup;
+            vleft = vcur;
+            vup = d[j];
 
             bool strict_eq = va == vb;
             bool caseinsensitive_eq = vca == vb;
@@ -48,12 +60,13 @@ void swimd_scanner_simd_haystack_scores_seq(short *d,
 
             short o = MAX(o1, o2);
             o = MAX(o, o3);
-            d[D_IND(i, j)] = o;
+            d[j] = o;
+            vcur = o;
         }
     }
     int file_index = haystack_index;
     short file_name_length = files_name_lengths[file_index];
-    scores[file_index] = d[D_IND(needle_length, file_name_length)];
+    scores[file_index] = d[file_name_length];
 }
 
 void swimd_scanner_simd_haystack_prefilter_seq(

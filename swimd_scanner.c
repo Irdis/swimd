@@ -63,8 +63,6 @@ static int GAP_PENALTY[][2] = {
     { -10, -1 }
 };
 #define D_VEC_DIM (SCANNER_MAX_NAME_LENGTH + 1)
-#define D_IND(i, j, lanes_count) (D_VEC_DIM * (lanes_count) * (i) + \
-            (lanes_count) * (j))
 
 #define ABS(x) ((x) < 0 ? -(x) : (x))
 #define MAX(a,b) ((a) > (b) ? (a) : (b))
@@ -1368,6 +1366,7 @@ static void swimd_scanner_simd_scores_flat(SwimdScanner *scanner,
             i,
             scanner->scores,
             scanner->gap_distr_fun,
+            scanner->gap_distr_sum,
             scanner->files->length,
             scanner->files_name_lengths
         );
@@ -1657,22 +1656,7 @@ static void swimd_scanner_scan_thread_init(SwimdScanner *scanner) {
 
 static void swimd_scanner_d_vec_unit_init(SwimdScanner *scanner, int d_ind) {
     int lanes_count = scanner->lanes_count;
-    short* d_unit = malloc(D_VEC_DIM * D_VEC_DIM * lanes_count * sizeof(short));
-    memset(d_unit, 0, D_VEC_DIM * D_VEC_DIM * lanes_count * sizeof(short));
-    for (int i = 1; i < D_VEC_DIM; i++) {
-        short value = d_unit[D_IND(i - 1, 0, lanes_count)];
-        value += scanner->gap_distr_fun[i - 1];
-        for (int j = 0; j < lanes_count; j++) {
-            d_unit[D_IND(i, 0, lanes_count) + j] = value;
-        }
-    }
-    for (int i = 1; i < D_VEC_DIM; i++) {
-        short value = d_unit[D_IND(0, i - 1, lanes_count)];
-        value += scanner->gap_distr_fun[i - 1];
-        for (int j = 0; j < lanes_count; j++) {
-            d_unit[D_IND(0, i, lanes_count) + j] = value;
-        }
-    }
+    short *d_unit = malloc(D_VEC_DIM * lanes_count * sizeof(short));
     scanner->d_vec[d_ind] = d_unit;
 }
 
