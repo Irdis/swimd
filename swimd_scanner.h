@@ -180,21 +180,29 @@ typedef struct {
     bool enabled;
     int est_threads_count;
 
-    SwimdAutoResetEvent* est_begins;
-    SwimdAutoResetEvent* est_ends;
-    SwimdThread* est_threads;
+    SwimdAutoResetEvent *est_begins;
+    SwimdAutoResetEvent *est_ends;
+    SwimdThread *est_threads;
 
     volatile bool est_terminate_request;
 
     int total_task_count;
     atomic_int task_index;
-    SwimdScanner* scanner;
+    SwimdScanner *scanner;
 } SwimdScannerEstWrokers;
 
 typedef struct {
-    double prefilter_and_scores_us;
+    double prefilter_us;
+    int prefilter_count;
+
+    double score_us;
     double top_us;
-    int count;
+    int score_and_top_count;
+} SwimdScannerPhaseTimesUnit;
+
+typedef struct {
+    SwimdScannerPhaseTimesUnit *units;
+    int units_count;
 } SwimdScannerPhaseTimes;
 
 extern bool swimd_scanner_initialized;

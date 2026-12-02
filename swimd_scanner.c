@@ -274,10 +274,25 @@ static swimd_scanner_simd_prefilter_fn swimd_scanner_get_prefilter_fn(SwimdSimdL
 }
 
 static void swimd_scanner_prefilter_and_score(SwimdScanner *scanner, int vec_ind, int vec_size, int thread_index) {
+    SwimdScannerPhaseTimesUnit *phase_unit = &swimd_scanner_phase_times.units[thread_index];
+    double t0 = swimd_scanner_now_us();
     bool all_filtered_out =  swimd_scanner_simd_prefilter_flat(scanner, vec_ind, vec_size);
+
+    double t1 = swimd_scanner_now_us();
+    phase_unit->prefilter_us += t1 - t0;
+    phase_unit->prefilter_count++;
+
     if (!all_filtered_out) {
+        double t2 = swimd_scanner_now_us();
         swimd_scanner_simd_scores_flat(scanner, vec_ind, vec_size, thread_index);
+
+        double t3 = swimd_scanner_now_us();
         swimd_scanner_top_scores_flat(scanner, vec_ind, vec_size, thread_index);
+
+        double t4 = swimd_scanner_now_us();
+        phase_unit->score_us += t3 - t2;
+        phase_unit->top_us += t4 - t3;
+        phase_unit->score_and_top_count++;
     }
 }
 
@@ -315,11 +330,20 @@ static SwimdThreadCallbackResult SwimdThreadCallbackSpecifier swimd_scanner_work
     return 0;
 }
 
+static void swimd_scanner_phase_times_init(void) {
+    int thread_count = swimd_scanner_est_workers.est_threads_count + 1;
+    swimd_scanner_phase_times.units = malloc(thread_count * sizeof(SwimdScannerPhaseTimesUnit));
+    memset(swimd_scanner_phase_times.units, 0, thread_count * sizeof(SwimdScannerPhaseTimesUnit));
+
+    swimd_scanner_phase_times.units_count = thread_count;
+}
+
 static void swimd_scanner_est_workers_init(void) {
     int core_count = swimd_scanner_get_core_count();
     if (core_count == 1) {
         swimd_log_append(SWIMD_INFO, "Est workers disabled, 1 cpu core, lol");
         swimd_scanner_est_workers.enabled = false;
+        swimd_scanner_est_workers.est_threads_count = 0;
         return;
     }
     int workers_count = core_count - 1;
@@ -440,10 +464,16 @@ void swimd_scanner_global_init(const char *log_path) {
     swimd_scanner_init_git();
     swimd_scanner_init_files();
     swimd_scanner_est_workers_init();
+    swimd_scanner_phase_times_init();
 }
 
 static void swimd_scanner_git2_free(void) {
     git_libgit2_shutdown();
+}
+
+static void swimd_scanner_phase_times_free(void) {
+    free(swimd_scanner_phase_times.units);
+    swimd_scanner_phase_times.units_count = 0;
 }
 
 static void swimd_scanner_est_workers_free(void) {
@@ -469,6 +499,7 @@ static void swimd_scanner_est_workers_free(void) {
 }
 
 static void swimd_scanner_global_free(void) {
+    swimd_scanner_phase_times_free();
     swimd_scanner_est_workers_free();
     swimd_scanner_scanners_request_lock_free();
     swimd_scanner_git2_free();
@@ -517,7 +548,6 @@ static void swimd_scanner_file_list_free(SwimdScannerFileList *lst) {
     lst->length = 0;
     free(lst->arr);
 }
-
 #ifdef _WIN32
 
 static void swimd_scanner_list_files_win32_rec(const char *root_dir,
@@ -1976,16 +2006,9 @@ static void swimd_scanner_process_input(const char *needle,
         SwimdScanner *scanner) {
     swimd_scanner_setup_needle(needle, max_size, scanner);
 
-    double t0 = swimd_scanner_now_us();
     swimd_scanner_simd_scores(scanner);
 
-    double t1 = swimd_scanner_now_us();
     swimd_scanner_top_scores_merge_and_sort(scanner);
-
-    double t2 = swimd_scanner_now_us();
-    swimd_scanner_phase_times.prefilter_and_scores_us += t1 - t0;
-    swimd_scanner_phase_times.top_us += t2 - t1;
-    swimd_scanner_phase_times.count++;
 
     result->items = malloc(max_size * sizeof(SwimdScannerProcessInputResultItem));
     result->items_length = 0;
