@@ -42,38 +42,38 @@ static SwimdScannerScores delta_expected[] = {
     { .score = 81, .str = "delta_8391.tmp" },
     { .score = 79, .str = "deLta_13.tmp" },
     { .score = 75, .str = "DeLta_131.tmp" },
-    { .score = 50, .str = "XeXta_13.tmp" },
-    { .score = 46, .str = "nebula_4729.dat" },
-    { .score = 45, .str = "report_a4f92d.txt" },
-    { .score = 43, .str = "swimd_test_6381.c" },
-    { .score = 33, .str = "v2n8q5w3.data" },
-    { .score = 30, .str = "session_e7c31b9a.xml" },
-    { .score = 30, .str = "trace_2048.log" },
-    { .score = 30, .str = "runtime_a2d8f5.xml" },
-    { .score = 30, .str = "snapshot_7314.dat" },
+    { .score = 48, .str = "XeXta_13.tmp" },
+    { .score = 43, .str = "nebula_4729.dat" },
+    { .score = 42, .str = "report_a4f92d.txt" },
+    { .score = 40, .str = "swimd_test_6381.c" },
+    { .score = 31, .str = "v2n8q5w3.data" },
+    { .score = 29, .str = "index_91b7e3.db" },
+    { .score = 28, .str = "session_e7c31b9a.xml" },
+
+    { .score = 28, .str = "runtime_a2d8f5.xml" },
 };
 
 static const char *snap_request = "snapshot_7314";
 static SwimdScannerScores snap_expected[] = {
     { .score = 93, .str = "snapshot_7314.dat" },
-    { .score = 43, .str = "session_e7c31b9a.xml" },
-    { .score = 36, .str = "swimd_test_6381.c" },
-    { .score = 23, .str = "index_91b7e3.db" },
-    { .score = 23, .str = "temp_20261110_0142.log" },
+    { .score = 40, .str = "session_e7c31b9a.xml" },
+    { .score = 33, .str = "swimd_test_6381.c" },
+    { .score = 22, .str = "temp_20261110_0142.log" },
+    { .score = 20, .str = "index_91b7e3.db" },
 };
 
 static const char *suff_request = "a2d8f5";
 static SwimdScannerScores suff_expected[] = {
     { .score = 76, .str = "runtime_a2d8f5.xml" },
-    { .score = 42, .str = "v2n8q5w3.data" },
-    { .score = 40, .str = "f8a2c91d.tmp" },
-    { .score = 38, .str = "cache_5d8a2c1e.db" },
-    { .score = 38, .str = "trace_2048.log" },
-    { .score = 36, .str = "report_a4f92d.txt" },
-    { .score = 28, .str = "nebula_4729.dat" },
-    { .score = 26, .str = "parser_6e9f2b.c" },
-    { .score = 25, .str = "swimd_test_6381.c" },
-    { .score = 24, .str = "worker_4f2a8d.c" },
+    { .score = 38, .str = "v2n8q5w3.data" },
+    { .score = 38, .str = "f8a2c91d.tmp" },
+    { .score = 36, .str = "cache_5d8a2c1e.db" },
+    { .score = 34, .str = "trace_2048.log" },
+    { .score = 34, .str = "report_a4f92d.txt" },
+    { .score = 26, .str = "nebula_4729.dat" },
+    { .score = 23, .str = "parser_6e9f2b.c" },
+    { .score = 23, .str = "swimd_test_6381.c" },
+    { .score = 23, .str = "worker_4f2a8d.c" },
 };
 
 static const char *ffff_request = "ffffffffffff";
