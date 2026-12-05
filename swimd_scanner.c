@@ -1352,12 +1352,17 @@ static void swimd_scanner_score_minmax(int needle_len,
         int *max_score) {
     int gap_sum = gap_distr_sum[MAX(needle_len, word_len)] -
         gap_distr_sum[MIN(needle_len, word_len)];
+    int min_len = MIN(needle_len, word_len);
 
-    int min = SUB_PENALTY * MIN(needle_len, word_len);
+    int min = SUB_PENALTY * min_len;
     min += gap_sum;
     *min_score = min;
 
-    int max = MATCH_STRICT_REWARD * MIN(needle_len, word_len);
+    int max = MATCH_STRICT_REWARD * min_len;
+    // account for streak reward, we give reward for streaks bigger than 1, starting from 2 symbols, also reward is
+    // double the match length, so n * (n + 1) / 2 turns into just (n - 1) * n
+    max += (min_len - 1) * min_len;
+
     max += gap_sum;
     *max_score = max;
 }
@@ -1389,6 +1394,7 @@ static void swimd_scanner_simd_scores_flat(SwimdScanner *scanner,
 
         scanner->scores_simd_fn(
             scanner->d_vec[d_ind],
+            scanner->h_vec[d_ind],
             scanner->needle,
             scanner->needle_length,
             scanner->files_name_vec[i].arr,
@@ -1686,13 +1692,18 @@ static void swimd_scanner_scan_thread_init(SwimdScanner *scanner) {
 
 static void swimd_scanner_d_vec_unit_init(SwimdScanner *scanner, int d_ind) {
     int lanes_count = scanner->lanes_count;
+
     short *d_unit = malloc(D_VEC_DIM * lanes_count * sizeof(short));
     scanner->d_vec[d_ind] = d_unit;
+
+    short *h_unit = malloc(D_VEC_DIM * lanes_count * sizeof(short));
+    scanner->h_vec[d_ind] = h_unit;
 }
 
 static void swimd_scanner_d_vec_init(SwimdScanner *scanner, int count) {
     scanner->d_vec_count = count;
     scanner->d_vec = malloc(count * sizeof(short*));
+    scanner->h_vec = malloc(count * sizeof(short*));
     for (int i = 0; i < count; i++) {
         swimd_scanner_d_vec_unit_init(scanner, i);
     }
@@ -1701,8 +1712,10 @@ static void swimd_scanner_d_vec_init(SwimdScanner *scanner, int count) {
 static void swimd_scanner_d_vec_free(SwimdScanner *scanner) {
     for (int i = 0; i < scanner->d_vec_count; i++) {
         free(scanner->d_vec[i]);
+        free(scanner->h_vec[i]);
     }
     free(scanner->d_vec);
+    free(scanner->h_vec);
 }
 
 static void swimd_scanner_gap_distr_fun_custom(short *arr, int n) {

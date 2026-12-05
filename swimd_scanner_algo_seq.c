@@ -7,6 +7,7 @@
 #define D_IND(i, j) (D_VEC_DIM * (i) + (j))
 
 void swimd_scanner_simd_haystack_scores_seq(short *d,
+    short *h,
     char *needle,
     int needle_length,
     short *haystack_vec,
@@ -23,45 +24,62 @@ void swimd_scanner_simd_haystack_scores_seq(short *d,
     short eq_reward = MATCH_STRICT_REWARD;
     short cis_reward = MATCH_CASE_INSENSITIVE_REWARD;
     memcpy(d, gap_distr_sum, (haystack_vec_length + 1) * sizeof(short));
+    memset(h, 0, (haystack_vec_length + 1) * sizeof(short));
 
-    short vdiag = 0;
-    short vleft = 0;
-    short vup = 0;
-    short vcur = 0;
+    short ddiag = 0;
+    short dleft = 0;
+    short dup = 0;
+    short dcur = 0;
+
+    short hdiag = 0;
+    short hup = 0;
+    short hcur = 0;
 
     for (int i = 1; i <= needle_length; i++) {
-        vup = gap_distr_sum[i - 1];
-        vcur = gap_distr_sum[i];
+        dup = gap_distr_sum[i - 1];
+        dcur = gap_distr_sum[i];
 
         short gap_pen_i = gap_distr_fun[i - 1];
         short va = needle[i - 1];
-        short vca = ('a' <= va && va <= 'z') || ('A' <= va && va <= 'Z')
-            ? va ^ 'a' ^ 'A'
-            : 0;
+        bool is_letter = ('a' <= va && va <= 'z')
+            || ('A' <= va && va <= 'Z');
+        short vca = is_letter ? va ^ 'a' ^ 'A' : 0;
+
         for (int j = 1; j <= haystack_vec_length; j++) {
             short gap_pen_j = gap_distr_fun[j - 1];
             short vb = haystack_vec[j - 1];
-            vdiag = vup;
-            vleft = vcur;
-            vup = d[j];
+            ddiag = dup;
+            hdiag = hup;
+            dleft = dcur;
+            dup = d[j];
+            hup = h[j];
 
             bool strict_eq = va == vb;
-            bool caseinsensitive_eq = vca == vb;
+            bool caseinsensitive_eq = vca == vb && is_letter;
             bool hit_mask = strict_eq || caseinsensitive_eq;
+            short streak_bonus = hit_mask ? hdiag : 0;
             short c1 = strict_eq ? eq_reward : 0;
             short c2 = caseinsensitive_eq ? cis_reward : 0;
             short c3 = !hit_mask ? sub_pen : 0;
             short o1 = c1 + c2;
+            o1 += streak_bonus;
             o1 += c3;
-            o1 += vdiag;
+            o1 += ddiag;
 
-            short o2 = vup + gap_pen_i;
-            short o3 = vleft + gap_pen_j;
+            short o2 = dup + gap_pen_i;
+            short o3 = dleft + gap_pen_j;
 
-            short o = MAX(o1, o2);
-            o = MAX(o, o3);
-            d[j] = o;
-            vcur = o;
+            short o = MAX(o2, o3);
+            dcur = MAX(o, o1);
+            d[j] = dcur;
+
+            o--;
+            bool diag_mask = o1 > o;
+
+            bool continue_streak = diag_mask && hit_mask;
+            streak_bonus += 2;
+            hcur = continue_streak ? streak_bonus : 0;
+            h[j] = hcur;
         }
     }
     int file_index = haystack_index;

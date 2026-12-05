@@ -85,6 +85,7 @@ typedef struct {
 } SwimdScannerFileNameVec;
 
 typedef void (*swimd_scanner_simd_scores_fn)(short *d,
+    short *h,
     char *needle,
     int needle_length,
     short *haystack_vec,
@@ -146,6 +147,7 @@ typedef struct {
     int scores_heaps_count;
 
     short **d_vec;
+    short **h_vec;
     int d_vec_count;
     short *gap_distr_fun;
     short *gap_distr_sum;

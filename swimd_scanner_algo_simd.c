@@ -121,6 +121,7 @@ static inline Vector swimd_scanner_simd_az_inverse_case(Vector x) {
 }
 
 void FUNC(swimd_scanner_simd_haystack_scores, FN_SUFF)(short *d,
+    short *h,
     char *needle,
     int needle_length,
     short *haystack_vec,
@@ -137,19 +138,27 @@ void FUNC(swimd_scanner_simd_haystack_scores, FN_SUFF)(short *d,
     Vector sub_pen = vec_set1_epi16(SUB_PENALTY);
     Vector eq_reward = vec_set1_epi16(MATCH_STRICT_REWARD);
     Vector cis_reward = vec_set1_epi16(MATCH_CASE_INSENSITIVE_REWARD);
+    Vector two = vec_set1_epi16(2);
+    Vector one = vec_set1_epi16(1);
+    Vector zero = vec_setzero();
 
     for (int i = 0; i < haystack_max_length + 1; i++) {
         vec_storeu_vec((Vector*)&d[D_IND(i)], vec_set1_epi16(gap_distr_sum[i]));
+        vec_storeu_vec((Vector*)&h[D_IND(i)], zero);
     }
 
-    Vector vdiag = vec_setzero();
-    Vector vleft = vec_setzero();
-    Vector vup = vec_setzero();
-    Vector vcur = vec_setzero();
+    Vector ddiag = vec_setzero();
+    Vector dleft = vec_setzero();
+    Vector dup = vec_setzero();
+    Vector dcur = vec_setzero();
+
+    Vector hdiag = vec_setzero();
+    Vector hup = vec_setzero();
+    Vector hcur = vec_setzero();
 
     for (int i = 1; i <= needle_length; i++) {
-        vup = vec_set1_epi16(gap_distr_sum[i - 1]);
-        vcur = vec_set1_epi16(gap_distr_sum[i]);
+        dup = vec_set1_epi16(gap_distr_sum[i - 1]);
+        dcur = vec_set1_epi16(gap_distr_sum[i]);
 
         Vector gap_pen_i = vec_set1_epi16(gap_distr_fun[i - 1]);
         Vector va = vec_set1_epi16(needle[i - 1]);
@@ -158,28 +167,39 @@ void FUNC(swimd_scanner_simd_haystack_scores, FN_SUFF)(short *d,
             Vector gap_pen_j = vec_set1_epi16(gap_distr_fun[j - 1]);
             Vector vb = vec_loadu_vec((Vector const*)&haystack_vec[LANES_COUNT_SHORT * (j - 1)]);
 
-            vdiag = vup;
-            vleft = vcur;
+            ddiag = dup;
+            hdiag = hup;
+            dleft = dcur;
 
-            vup = vec_loadu_vec((Vector const*)&d[D_IND(j)]);
+            dup = vec_loadu_vec((Vector const*)&d[D_IND(j)]);
+            hup = vec_loadu_vec((Vector const*)&h[D_IND(j)]);
 
             MaskShort strict_eq = vec_cmpeq_epi16(va, vb);
             MaskShort caseinsensitive_eq = vec_cmpeq_epi16(vca, vb);
             MaskShort hit_mask = vec_or_vec_mask(strict_eq, caseinsensitive_eq);
+            Vector streak_bonus = vec_mask_move16(hit_mask, hdiag);
             Vector c1 = vec_mask_move16(strict_eq, eq_reward);
             Vector c2 = vec_mask_move16(caseinsensitive_eq, cis_reward);
             Vector c3 = vec_not_mask_move16(hit_mask, sub_pen);
             Vector o1 = vec_add_epi16(c1, c2);
+            o1 = vec_add_epi16(o1, streak_bonus);
             o1 = vec_add_epi16(o1, c3);
-            o1 = vec_add_epi16(o1, vdiag);
+            o1 = vec_add_epi16(o1, ddiag);
 
-            Vector o2 = vec_add_epi16(vup, gap_pen_i);
-            Vector o3 = vec_add_epi16(vleft, gap_pen_j);
+            Vector o2 = vec_add_epi16(dup, gap_pen_i);
+            Vector o3 = vec_add_epi16(dleft, gap_pen_j);
 
-            Vector o = vec_max_epi16(o1, o2);
-            o = vec_max_epi16(o, o3);
-            vec_storeu_vec((Vector*)&d[D_IND(j)], o);
-            vcur = o;
+            Vector o = vec_max_epi16(o2, o3);
+            dcur = vec_max_epi16(o, o1);
+            vec_storeu_vec((Vector*)&d[D_IND(j)], dcur);
+
+            o = vec_sub_epi16(o, one);
+            MaskShort diag_mask = vec_cmpgt_epi16(o1, o);
+
+            MaskShort continue_streak = vec_and_vec_mask(diag_mask, hit_mask);
+            streak_bonus = vec_add_epi16(streak_bonus, two);
+            hcur = vec_mask_move16(continue_streak, streak_bonus);
+            vec_storeu_vec((Vector*)&h[D_IND(j)], hcur);
         }
     }
     for (int i = 0; i < LANES_COUNT_SHORT; i++) {

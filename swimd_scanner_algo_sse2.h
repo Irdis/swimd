@@ -4,6 +4,7 @@
 #include "swimd_bitset.h"
 
 void swimd_scanner_simd_haystack_scores_sse2(short *d,
+    short *h,
     char *needle,
     int needle_length,
     short *haystack_vec,
