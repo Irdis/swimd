@@ -1359,9 +1359,7 @@ static void swimd_scanner_score_minmax(int needle_len,
     *min_score = min;
 
     int max = MATCH_STRICT_REWARD * min_len;
-    // account for streak reward, we give reward for streaks bigger than 1, starting from 2 symbols, also reward is
-    // double the match length, so n * (n + 1) / 2 turns into just (n - 1) * n
-    max += (min_len - 1) * min_len;
+    max += (min_len - 1) * STREAK_BONUS;
 
     max += gap_sum;
     *max_score = max;

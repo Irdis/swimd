@@ -138,7 +138,7 @@ void FUNC(swimd_scanner_simd_haystack_scores, FN_SUFF)(short *d,
     Vector sub_pen = vec_set1_epi16(SUB_PENALTY);
     Vector eq_reward = vec_set1_epi16(MATCH_STRICT_REWARD);
     Vector cis_reward = vec_set1_epi16(MATCH_CASE_INSENSITIVE_REWARD);
-    Vector two = vec_set1_epi16(2);
+    Vector bonus = vec_set1_epi16(STREAK_BONUS);
     Vector one = vec_set1_epi16(1);
     Vector zero = vec_setzero();
 
@@ -197,7 +197,7 @@ void FUNC(swimd_scanner_simd_haystack_scores, FN_SUFF)(short *d,
             MaskShort diag_mask = vec_cmpgt_epi16(o1, o);
 
             MaskShort continue_streak = vec_and_vec_mask(diag_mask, hit_mask);
-            streak_bonus = vec_add_epi16(streak_bonus, two);
+            streak_bonus = bonus;
             hcur = vec_mask_move16(continue_streak, streak_bonus);
             vec_storeu_vec((Vector*)&h[D_IND(j)], hcur);
         }

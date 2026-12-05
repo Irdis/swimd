@@ -23,6 +23,7 @@ void swimd_scanner_simd_haystack_scores_seq(short *d,
     short sub_pen = SUB_PENALTY;
     short eq_reward = MATCH_STRICT_REWARD;
     short cis_reward = MATCH_CASE_INSENSITIVE_REWARD;
+    short bonus = STREAK_BONUS;
     memcpy(d, gap_distr_sum, (haystack_vec_length + 1) * sizeof(short));
     memset(h, 0, (haystack_vec_length + 1) * sizeof(short));
 
@@ -77,7 +78,7 @@ void swimd_scanner_simd_haystack_scores_seq(short *d,
             bool diag_mask = o1 > o;
 
             bool continue_streak = diag_mask && hit_mask;
-            streak_bonus += 2;
+            streak_bonus = bonus;
             hcur = continue_streak ? streak_bonus : 0;
             h[j] = hcur;
         }
