@@ -11,7 +11,20 @@ typedef struct {
     int score;
 } SwimdScannerScores;
 
-static const char *file_names[] = {
+typedef struct {
+    const char *request;
+    SwimdScannerScores *results;
+    int results_length;
+} SwimdScannerScoresRequestResult;
+
+typedef struct {
+    const char **file_names;
+    int file_names_length;
+    SwimdScannerScoresRequestResult *request_results;
+    int request_results_length;
+} SwimdScannerScoresCase;
+
+static const char *rand_file_names[] = {
     "f8a2c91d.tmp",
     "nebula_4729.dat",
     "config_b71e4f.json",
@@ -37,7 +50,7 @@ static const char *file_names[] = {
     "module_49c7e1.h"
 };
 
-static const char *delta_request = "delta";
+static const char delta_request[] = "delta";
 static SwimdScannerScores delta_expected[] = {
     { .score = 81, .str = "delta_8391.tmp" },
     { .score = 79, .str = "deLta_13.tmp" },
@@ -53,7 +66,7 @@ static SwimdScannerScores delta_expected[] = {
     { .score = 28, .str = "runtime_a2d8f5.xml" },
 };
 
-static const char *snap_request = "snapshot_7314";
+static const char snap_request[] = "snapshot_7314";
 static SwimdScannerScores snap_expected[] = {
     { .score = 93, .str = "snapshot_7314.dat" },
     { .score = 40, .str = "session_e7c31b9a.xml" },
@@ -62,7 +75,7 @@ static SwimdScannerScores snap_expected[] = {
     { .score = 20, .str = "index_91b7e3.db" },
 };
 
-static const char *suff_request = "a2d8f5";
+static const char suff_request[] = "a2d8f5";
 static SwimdScannerScores suff_expected[] = {
     { .score = 76, .str = "runtime_a2d8f5.xml" },
     { .score = 38, .str = "v2n8q5w3.data" },
@@ -76,14 +89,25 @@ static SwimdScannerScores suff_expected[] = {
     { .score = 23, .str = "worker_4f2a8d.c" },
 };
 
-static const char *ffff_request = "ffffffffffff";
-static SwimdScannerScores *ffff_expected = NULL;
+static const char ffff_request[] = "ffffffffffff";
 
+static SwimdScannerScoresRequestResult rand_request_result[] = {
+    { .request = delta_request, .results = delta_expected, .results_length = ARRAY_SIZE(delta_expected) },
+    { .request = snap_request, .results = snap_expected, .results_length = ARRAY_SIZE(snap_expected) },
+    { .request = suff_request, .results = suff_expected, .results_length = ARRAY_SIZE(suff_expected) },
+    { .request = ffff_request, .results = NULL, .results_length = 0 },
+};
+
+static SwimdScannerScoresCase scores_case = {
+    .file_names = rand_file_names,
+    .file_names_length = ARRAY_SIZE(rand_file_names),
+    .request_results = rand_request_result,
+    .request_results_length = ARRAY_SIZE(rand_request_result)
+};
 
 static void swimd_scenarios_print_input_result(const char *request,
-        SwimdScannerProcessInputResult *input_result,
-        const char *expected_scores_name) {
-    printf("Result for: %s, expected_scores: %s\n", request, expected_scores_name);
+        SwimdScannerProcessInputResult *input_result) {
+    printf("Result for: %s\n", request);
     printf("Actual result:\n");
     for (int i = 0; i < input_result->items_length; i++) {
         SwimdScannerProcessInputResultItem item = input_result->items[i];
@@ -96,16 +120,14 @@ static void swimd_scenarios_print_input_result(const char *request,
 
 static void swimd_scenarios_fail_input(const char *request,
         SwimdScannerProcessInputResult *input_result,
-        const char *expected_scores_name,
         const char *reason,
         SwimdCunitTestResult *test_result) {
-    swimd_scenarios_print_input_result(request, input_result, expected_scores_name);
+    swimd_scenarios_print_input_result(request, input_result);
     swimd_cunit_fail(test_result, reason);
 }
 
 static bool swimd_scenarios_check_scores(const char *request,
         SwimdScannerProcessInputResult *input_result,
-        const char *expected_scores_name,
         SwimdScannerScores *expected_scores,
         int expected_scores_length,
         SwimdCunitTestResult *test_result) {
@@ -113,7 +135,6 @@ static bool swimd_scenarios_check_scores(const char *request,
     if (expected_scores_length < input_result->items_length) {
         swimd_scenarios_fail_input(request,
                 input_result,
-                expected_scores_name,
                 "Mismatched result length, expected output should always contain more or equal number of elements than the actual result",
                 test_result);
         return false;
@@ -135,7 +156,6 @@ static bool swimd_scenarios_check_scores(const char *request,
         if (score_mismatched) {
             swimd_scenarios_fail_input(request,
                     input_result,
-                    expected_scores_name,
                     "Mismatched item score of result output",
                     test_result);
             return false;
@@ -143,7 +163,6 @@ static bool swimd_scenarios_check_scores(const char *request,
         if (item_missing) {
             swimd_scenarios_fail_input(request,
                     input_result,
-                    expected_scores_name,
                     "Expected item is missing from result output",
                     test_result);
             return false;
@@ -154,17 +173,20 @@ static bool swimd_scenarios_check_scores(const char *request,
 
 #define FILE_SCORE_FOLDER TEST_OUT"swimd_scenarios_file_scanning"
 
-static void swimd_scenarios_file_scanning(SwimdCunitTestResult *test_result) {
+static bool swimd_scenarios_file_scanning_case(SwimdCunitTestResult *test_result,
+        SwimdScannerScoresCase *scores_case) {
+    bool success = true;
+
     swimd_scanner_global_init("swimd.log");
     swimd_scanner_scanners_glob_init();
 
     nob_mkdir_if_not_exists(FILE_SCORE_FOLDER);
 
-    int files_length = ARRAY_SIZE(file_names);
+    int files_length = scores_case->file_names_length;
 
     Nob_String_Builder sb = {0};
     for (int i = 0; i < files_length; i++) {
-        const char *file_name = file_names[i];
+        const char *file_name = scores_case->file_names[i];
         nob_sb_appendf(&sb, FILE_SCORE_FOLDER"/%s", file_name);
         nob_sb_append_null(&sb);
         nob_write_entire_file(sb.items, NULL, 0);
@@ -176,51 +198,28 @@ static void swimd_scenarios_file_scanning(SwimdCunitTestResult *test_result) {
 
     SwimdScannerProcessInputResult input_result = {0};
 
-    swimd_scanner_scan_process_input(delta_request, 10, &input_result, scanner);
-    if (!swimd_scenarios_check_scores(delta_request,
-                &input_result,
-                "delta_expected",
-                delta_expected,
-                ARRAY_SIZE(delta_expected),
-                test_result))
-        goto cleanup;
-    swimd_scanner_scan_process_input_free(&input_result);
+    for (int i = 0; i < scores_case->request_results_length; i++) {
+        SwimdScannerScoresRequestResult request_results = scores_case->request_results[i];
+        const char *request = request_results.request;
+        SwimdScannerScores *expected_results = request_results.results;
+        int expected_results_length = request_results.results_length;
 
-    swimd_scanner_scan_process_input(snap_request, 10, &input_result, scanner);
-    if (!swimd_scenarios_check_scores(snap_request,
+        swimd_scanner_scan_process_input(request, 10, &input_result, scanner);
+        success = !swimd_scenarios_check_scores(request,
                 &input_result,
-                "snap_expected",
-                snap_expected,
-                ARRAY_SIZE(snap_expected),
-                test_result))
-        goto cleanup;
-    swimd_scanner_scan_process_input_free(&input_result);
+                expected_results,
+                expected_results_length,
+                test_result);
+        swimd_scanner_scan_process_input_free(&input_result);
 
-    swimd_scanner_scan_process_input(suff_request, 10, &input_result, scanner);
-    if (!swimd_scenarios_check_scores(suff_request,
-                &input_result,
-                "suff_expected",
-                suff_expected,
-                ARRAY_SIZE(suff_expected),
-                test_result))
-        goto cleanup;
-    swimd_scanner_scan_process_input_free(&input_result);
+        if (!success)
+            break;
+    }
 
-    swimd_scanner_scan_process_input(ffff_request, 10, &input_result, scanner);
-    if (!swimd_scenarios_check_scores(ffff_request,
-                &input_result,
-                "ffff_request",
-                ffff_expected,
-                0,
-                test_result))
-        goto cleanup;
-
-cleanup:
-    swimd_scanner_scan_process_input_free(&input_result);
     swimd_scanner_shutdown();
 
     for (int i = 0; i < files_length; i++) {
-        const char *file_name = file_names[i];
+        const char *file_name = scores_case->file_names[i];
         nob_sb_appendf(&sb, FILE_SCORE_FOLDER"/%s", file_name);
         nob_sb_append_null(&sb);
         nob_delete_file(sb.items);
@@ -229,4 +228,10 @@ cleanup:
     nob_delete_file(FILE_SCORE_FOLDER);
 
     nob_sb_free(sb);
+    return success;
 }
+
+static void swimd_scenarios_file_scanning(SwimdCunitTestResult *test_result) {
+    swimd_scenarios_file_scanning_case(test_result, &scores_case);
+}
+
