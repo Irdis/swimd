@@ -98,11 +98,40 @@ static SwimdScannerScoresRequestResult rand_request_result[] = {
     { .request = ffff_request, .results = NULL, .results_length = 0 },
 };
 
-static SwimdScannerScoresCase scores_case = {
-    .file_names = rand_file_names,
-    .file_names_length = ARRAY_SIZE(rand_file_names),
-    .request_results = rand_request_result,
-    .request_results_length = ARRAY_SIZE(rand_request_result)
+
+static const char *bonus_file_names[] = {
+    "___t__e_s__t.cs",
+    "___t__est.tmp",
+    "___tes____t.db",
+    "___te_st.aa",
+    "___test.bb",
+};
+static const char test_bonus_request[] = "test";
+static SwimdScannerScores test_bonus_expected[] = {
+    { .score = 79, .str = "___test.bb" },
+    { .score = 76, .str = "___te_st.aa" },
+    { .score = 74, .str = "___tes____t.db" },
+    { .score = 73, .str = "___t__est.tmp" },
+    { .score = 68, .str = "___t__e_s__t.cs" }
+};
+
+static SwimdScannerScoresRequestResult bonus_request_result[] = {
+    { .request = test_bonus_request, .results = test_bonus_expected, .results_length = ARRAY_SIZE(test_bonus_expected) }
+};
+
+static SwimdScannerScoresCase scores_cases[] = {
+    {
+        .file_names = rand_file_names,
+        .file_names_length = ARRAY_SIZE(rand_file_names),
+        .request_results = rand_request_result,
+        .request_results_length = ARRAY_SIZE(rand_request_result)
+    },
+    {
+        .file_names = bonus_file_names,
+        .file_names_length = ARRAY_SIZE(bonus_file_names),
+        .request_results = bonus_request_result,
+        .request_results_length = ARRAY_SIZE(bonus_request_result)
+    },
 };
 
 static void swimd_scenarios_print_input_result(const char *request,
@@ -205,7 +234,7 @@ static bool swimd_scenarios_file_scanning_case(SwimdCunitTestResult *test_result
         int expected_results_length = request_results.results_length;
 
         swimd_scanner_scan_process_input(request, 10, &input_result, scanner);
-        success = !swimd_scenarios_check_scores(request,
+        success = swimd_scenarios_check_scores(request,
                 &input_result,
                 expected_results,
                 expected_results_length,
@@ -232,6 +261,10 @@ static bool swimd_scenarios_file_scanning_case(SwimdCunitTestResult *test_result
 }
 
 static void swimd_scenarios_file_scanning(SwimdCunitTestResult *test_result) {
-    swimd_scenarios_file_scanning_case(test_result, &scores_case);
+    for (int i = 0; i < ARRAY_SIZE(scores_cases); i++) {
+        SwimdScannerScoresCase *score_case = &scores_cases[i];
+        bool success = swimd_scenarios_file_scanning_case(test_result, score_case);
+        if (!success)
+            break;
+    }
 }
-
