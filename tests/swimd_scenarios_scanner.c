@@ -98,7 +98,6 @@ static SwimdScannerScoresRequestResult rand_request_result[] = {
     { .request = ffff_request, .results = NULL, .results_length = 0 },
 };
 
-
 static const char *bonus_file_names[] = {
     "___t__e_s__t.cs",
     "___t__est.tmp",
@@ -106,6 +105,7 @@ static const char *bonus_file_names[] = {
     "___te_st.aa",
     "___test.bb",
 };
+
 static const char test_bonus_request[] = "test";
 static SwimdScannerScores test_bonus_expected[] = {
     { .score = 79, .str = "___test.bb" },
