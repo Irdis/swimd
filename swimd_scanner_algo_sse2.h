@@ -6,6 +6,7 @@
 void swimd_scanner_simd_haystack_scores_sse2(short *d,
     short *h,
     char *needle,
+    char *inverse_case_needle,
     int needle_length,
     short *haystack_vec,
     int haystack_vec_length,

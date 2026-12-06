@@ -88,6 +88,7 @@ typedef struct {
 typedef void (*swimd_scanner_simd_scores_fn)(short *d,
     short *h,
     char *needle,
+    char *inverse_case_needle,
     int needle_length,
     short *haystack_vec,
     int haystack_vec_length,
@@ -123,6 +124,7 @@ typedef struct {
     int scanner_type;
 
     char *needle;
+    char *inverse_case_needle;
     int needle_length;
 
     uchar *needle_diff_chars;

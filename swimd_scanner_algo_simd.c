@@ -21,6 +21,7 @@
 #define vec_and_vec         _mm_and_si128
 #define vec_and_vec_mask    _mm_and_si128
 #define vec_andnot_vec      _mm_andnot_si128
+#define vec_andnot_vec_mask _mm_andnot_si128
 #define vec_or_vec          _mm_or_si128
 #define vec_or_vec_mask     _mm_or_si128
 #define vec_xor_vec         _mm_xor_si128
@@ -46,6 +47,7 @@
 #define vec_and_vec         _mm256_and_si256
 #define vec_and_vec_mask    _mm256_and_si256
 #define vec_andnot_vec      _mm256_andnot_si256
+#define vec_andnot_vec_mask _mm256_andnot_si256
 #define vec_or_vec          _mm256_or_si256
 #define vec_or_vec_mask     _mm256_or_si256
 #define vec_xor_vec         _mm256_xor_si256
@@ -71,6 +73,7 @@
 #define vec_and_vec               _mm512_and_si512
 #define vec_and_vec_mask(a, b)    ((a) & (b))
 #define vec_andnot_vec            _mm512_andnot_si512
+#define vec_andnot_vec_mask(a, b) ((~a) & (b))
 #define vec_or_vec                _mm512_or_si512
 #define vec_or_vec_mask(a, b)     ((a) | (b))
 #define vec_xor_vec               _mm512_xor_si512
@@ -92,37 +95,10 @@
 #define FUNC_IMPL(a, b) a##b
 #define FUNC(a, b) FUNC_IMPL(a, b)
 
-static inline Vector swimd_scanner_simd_filter_az(Vector x) {
-    Vector va = vec_set1_epi16('a' - 1);
-    Vector vz = vec_set1_epi16('z' + 1);
-    Vector vA = vec_set1_epi16('A' - 1);
-    Vector vZ = vec_set1_epi16('Z' + 1);
-
-    MaskShort gea = vec_cmpgt_epi16(x, va);
-    MaskShort lez = vec_cmpgt_epi16(vz, x);
-    MaskShort in_a_z = vec_and_vec_mask(gea, lez);
-
-    MaskShort geA = vec_cmpgt_epi16(x, vA);
-    MaskShort leZ = vec_cmpgt_epi16(vZ, x);
-    MaskShort in_A_Z = vec_and_vec_mask(geA, leZ);
-
-    MaskShort mask = vec_or_vec_mask(in_a_z, in_A_Z);
-    return vec_mask_move16(mask, x); // for full register just AND
-}
-
-static inline Vector swimd_scanner_simd_az_inverse_case(Vector x) {
-    Vector zero = vec_setzero();
-    Vector az = swimd_scanner_simd_filter_az(x);
-    MaskShort mask = vec_cmpeq_epi16(az, zero);
-    Vector sign = vec_set1_epi16('a' ^ 'A');
-    Vector flipped = vec_xor_vec(az, sign);
-    Vector clear = vec_not_mask_move16(mask, flipped);
-    return clear;
-}
-
 void FUNC(swimd_scanner_simd_haystack_scores, FN_SUFF)(short *d,
     short *h,
     char *needle,
+    char *inverse_case_needle,
     int needle_length,
     short *haystack_vec,
     int haystack_vec_length,
@@ -162,7 +138,7 @@ void FUNC(swimd_scanner_simd_haystack_scores, FN_SUFF)(short *d,
 
         Vector gap_pen_i = vec_set1_epi16(gap_distr_fun[i - 1]);
         Vector va = vec_set1_epi16(needle[i - 1]);
-        Vector vca = swimd_scanner_simd_az_inverse_case(va);
+        Vector vca = vec_set1_epi16(inverse_case_needle[i - 1]);
         for (int j = 1; j <= haystack_max_length; j++) {
             Vector gap_pen_j = vec_set1_epi16(gap_distr_fun[j - 1]);
             Vector vb = vec_loadu_vec((Vector const*)&haystack_vec[LANES_COUNT_SHORT * (j - 1)]);
@@ -176,6 +152,7 @@ void FUNC(swimd_scanner_simd_haystack_scores, FN_SUFF)(short *d,
 
             MaskShort strict_eq = vec_cmpeq_epi16(va, vb);
             MaskShort caseinsensitive_eq = vec_cmpeq_epi16(vca, vb);
+            caseinsensitive_eq = vec_andnot_vec_mask(strict_eq, caseinsensitive_eq);
             MaskShort hit_mask = vec_or_vec_mask(strict_eq, caseinsensitive_eq);
             Vector streak_bonus = vec_mask_move16(hit_mask, hdiag);
             Vector c1 = vec_mask_move16(strict_eq, eq_reward);

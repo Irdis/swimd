@@ -1324,6 +1324,17 @@ static void swimd_scanner_setup_needle(const char *needle, int max_size, SwimdSc
     scanner->needle = malloc((needle_length + 1) * sizeof(char));
     strncpy(scanner->needle, needle, needle_length);
     scanner->needle[needle_length] = '\0';
+
+    scanner->inverse_case_needle = malloc((needle_length + 1) * sizeof(char));
+    for (int i = 0; i < needle_length; i++) {
+        char ch = needle[i];
+        bool is_letter = ('a' <= ch && ch <= 'z')
+            || ('A' <= ch && ch <= 'Z');
+        char inversed_ch = is_letter ? ch ^ 'a' ^ 'A' : ch;
+        scanner->inverse_case_needle[i] = inversed_ch;
+    }
+    scanner->inverse_case_needle[needle_length] = '\0';
+
     scanner->needle_length = needle_length;
 
     swimd_scanner_setup_needle_profile(scanner);
@@ -1341,6 +1352,7 @@ static void swimd_scanner_scores_heaps_free(SwimdScanner *scanner) {
 static void swimd_scanner_setup_needle_free(SwimdScanner *scanner) {
     swimd_scanner_scores_heaps_free(scanner);
     free(scanner->needle);
+    free(scanner->inverse_case_needle);
     free(scanner->needle_diff_chars);
     free(scanner->needle_diff_chars_frequency);
 }
@@ -1394,6 +1406,7 @@ static void swimd_scanner_simd_scores_flat(SwimdScanner *scanner,
             scanner->d_vec[d_ind],
             scanner->h_vec[d_ind],
             scanner->needle,
+            scanner->inverse_case_needle,
             scanner->needle_length,
             scanner->files_name_vec[i].arr,
             scanner->files_name_vec[i].length,

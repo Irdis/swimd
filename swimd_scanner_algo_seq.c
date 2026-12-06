@@ -9,6 +9,7 @@
 void swimd_scanner_simd_haystack_scores_seq(short *d,
     short *h,
     char *needle,
+    char *inverse_case_needle,
     int needle_length,
     short *haystack_vec,
     int haystack_vec_length,
@@ -42,9 +43,7 @@ void swimd_scanner_simd_haystack_scores_seq(short *d,
 
         short gap_pen_i = gap_distr_fun[i - 1];
         short va = needle[i - 1];
-        bool is_letter = ('a' <= va && va <= 'z')
-            || ('A' <= va && va <= 'Z');
-        short vca = is_letter ? va ^ 'a' ^ 'A' : 0;
+        short vca = inverse_case_needle[i - 1];
 
         for (int j = 1; j <= haystack_vec_length; j++) {
             short gap_pen_j = gap_distr_fun[j - 1];
@@ -56,7 +55,8 @@ void swimd_scanner_simd_haystack_scores_seq(short *d,
             hup = h[j];
 
             bool strict_eq = va == vb;
-            bool caseinsensitive_eq = vca == vb && is_letter;
+            bool caseinsensitive_eq = vca == vb;
+            caseinsensitive_eq &= !strict_eq;
             bool hit_mask = strict_eq || caseinsensitive_eq;
             short streak_bonus = hit_mask ? hdiag : 0;
             short c1 = strict_eq ? eq_reward : 0;
