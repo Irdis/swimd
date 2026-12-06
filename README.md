@@ -10,7 +10,7 @@ Before scoring, a SIMD-accelerated prefilter drops any haystack string that does
 
 ## Benchmark
 
-Swimd version: `0.0.22 (7bb5eb52)`, fzf version: `0.75.0 (c7bf2b8e)`.
+Swimd version: `0.0.25 ()`, fzf version: `0.75.0 (c7bf2b8e)`.
 
 Tested on the official [Chromium repository](https://github.com/chromium/chromium) at commit `d467e30b91`.
 
@@ -24,7 +24,7 @@ fzf --filter linux --bench 10s
 
 | Tool | Iterations | Average | Min | Max | Ingestion* |
 |---|---:|---:|---:|---:|---:|
-| swimd | 2,755 | 3.51 ms | 2.70 ms | 5.68 ms | 333.52 ms |
+| swimd | 2,269 | 4.27 ms | 3.49 ms | 7.03 ms | 310.69 ms |
 | fzf | 437 | 22.91 ms | 18.32 ms | 60.20 ms | 324.65 ms |
 
 <sub>* “Ingestion” in swimd refers to the time elapsed from program startup through reading the file tree and building indexes until the first query can be run.</sub>
