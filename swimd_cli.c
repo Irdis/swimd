@@ -44,7 +44,7 @@ static void swimd_cli_get_current_dir(char *dir) {
 
 static void swimd_cli_print_usage(FILE *out) {
     fprintf(out, "swimd [args]:\n");
-    fprintf(out, "    -n <str>:   needle\n");
+    fprintf(out, "    -n <str>:   needle (required)\n");
     fprintf(out, "    -p <str>:   path, current directory if it is not specified\n");
     fprintf(out, "    -top <N>:   select top N, default 100\n");
     fprintf(out, "    -bench <N>: run benchmark for N'ms\n");

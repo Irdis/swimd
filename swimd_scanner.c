@@ -1515,7 +1515,7 @@ static void swimd_scanner_top_scores_diagnostic(
     nob_sb_free(sb);
 }
 
-int swimd_scanner_compare_heap_item(const void *a, const void *b) {
+static int swimd_scanner_compare_heap_item(const void *a, const void *b) {
     SwimdHeapItem *a_item = (SwimdHeapItem*)a;
     SwimdHeapItem *b_item = (SwimdHeapItem*)b;
     if (a_item->score == b_item->score)
@@ -1610,6 +1610,14 @@ static void swimd_scanner_watch_scanner_callback(bool *ignore, SwimdWatchOwner *
     swimd_are_set(&owner->notification_are_raised);
 }
 
+static int swimd_scanner_compare_file_names_lengths(const void *a, const void *b) {
+    SwimdScannerFile *a_item = (SwimdScannerFile*)a;
+    SwimdScannerFile *b_item = (SwimdScannerFile*)b;
+    if (a_item->name_length == b_item->name_length)
+        return 0;
+    return a_item->name_length > b_item->name_length ? 1 : -1;
+}
+
 static void swimd_scanner_start_scanning(const char *root_path, SwimdScanner *scanner, bool refreshing) {
     swimd_log_append(SWIMD_INFO, "Scanning path started, scanner=%s, refreshing=%d, path=%s", SCANNER_TYPE_STR(scanner->scanner_type), refreshing, root_path);
 
@@ -1630,6 +1638,11 @@ static void swimd_scanner_start_scanning(const char *root_path, SwimdScanner *sc
             folders,
             scanner->watch_owner,
             refreshing);
+
+    qsort(files->arr,
+            files->length,
+            sizeof(SwimdScannerFile),
+            swimd_scanner_compare_file_names_lengths);
 
     swimd_crit_lock(&scanner->scan_state_swap);
 
