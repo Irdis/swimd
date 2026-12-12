@@ -18,6 +18,12 @@ M.setup = function()
             M.setup_workspace(new_dir)
         end,
     })
+
+    vim.api.nvim_create_user_command("SwimdGit", M.open_picker_git_cmd, { nargs = "?", })
+    vim.api.nvim_create_user_command("SwimdFiles", M.open_picker_files_cmd, { nargs = "?", })
+    vim.api.nvim_create_user_command("SwimdRefresh", M.refresh, { nargs = 0 })
+    vim.api.nvim_create_user_command("SwimdLuckyGit", M.i_feel_lucky_git_cmd, { nargs = 1, })
+    vim.api.nvim_create_user_command("SwimdLuckyFiles", M.i_feel_lucky_files_cmd, { nargs = 1, })
 end
 
 M.setup_workspace = function (dir)
@@ -163,20 +169,32 @@ M.stop_refresh_timer = function ()
     end
 end
 
-M.open_picker_files = function ()
-    local swimd = require("swimd")
-    local picker = require("swimd-lua/picker")
-    picker.open("files", M.create_data_callback(swimd.SCANNER_FILES))
+M.open_picker_files_cmd = function (args)
+    M.open_picker_files(args.fargs[1]);
 end
 
-M.open_picker_git = function ()
+M.open_picker_files = function (input)
+    local swimd = require("swimd")
+    local picker = require("swimd-lua/picker")
+    picker.open("files", input, M.create_data_callback(swimd.SCANNER_FILES))
+end
+
+M.open_picker_git_cmd = function (args)
+    M.open_picker_git(args.fargs[1])
+end
+
+M.open_picker_git = function (input)
     local swimd = require("swimd")
     local picker = require("swimd-lua/picker")
     if swimd.is_git_repo() then
-        picker.open("git", M.create_data_callback(swimd.SCANNER_GIT))
+        picker.open("git", input, M.create_data_callback(swimd.SCANNER_GIT))
     else
-        picker.open("files (not in git)", M.create_data_callback(swimd.SCANNER_FILES))
+        picker.open("files (not in git)", input, M.create_data_callback(swimd.SCANNER_FILES))
     end
+end
+
+M.i_feel_lucky_git_cmd = function (args)
+    M.i_feel_lucky_git(args.fargs[1])
 end
 
 M.i_feel_lucky_git = function (input)
@@ -186,6 +204,10 @@ M.i_feel_lucky_git = function (input)
     else
         M.i_feel_lucky("files", swimd.SCANNER_FILES, input)
     end
+end
+
+M.i_feel_lucky_files_cmd = function (args)
+    M.i_feel_lucky_files(args.fargs[1])
 end
 
 M.i_feel_lucky_files = function (input)

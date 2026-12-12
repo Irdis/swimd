@@ -48,6 +48,16 @@ fzf --filter linux --bench 10s
     }
 }
 ```
+
+## Commands
+
+User commands:
+- `:SwimdGit <query?>` - - Open the Git picker (or the files picker if not in a Git repository), filtered by the provided query (if any).
+- `:SwimdFiles <query?>` - - Open the files picker, filtered by the provided query (if any).
+- `:SwimdRefresh` - Refresh the Git and files lists.
+- `:SwimdLuckyGit <query>` - Open the first match in Git (or files if not in a Git repository).
+- `:SwimdLuckyFiles <query>` - Open the first match in files.
+
 ## Features
 
 1. **Git integration** — searches Git repositories while respecting `.gitignore`.

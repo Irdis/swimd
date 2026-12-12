@@ -20,7 +20,7 @@ M.data_callback = nil
 
 M.timer = nil
 
-M.open = function(title, data_callback)
+M.open = function(title, input, data_callback)
     M.data_callback = data_callback
 
     local frame_cols = vim.o.columns
@@ -57,10 +57,15 @@ M.open = function(title, data_callback)
 
     M.handle_events()
 
-    vim.api.nvim_buf_set_lines(M.input_buf, 0, -1, false, {""})
+    if input then
+        M.input = input
+    else
+        M.input = ""
+    end
+    vim.api.nvim_buf_set_lines(M.input_buf, 0, -1, false, {M.input})
     vim.api.nvim_win_set_cursor(M.input_win, {1, 0})
     M.update(true, false)
-    vim.cmd.startinsert()
+    vim.cmd("startinsert!")
 end
 
 M.title_decorate = function (title)
