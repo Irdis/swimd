@@ -1,6 +1,6 @@
 # SWIMD
 
-A fuzzy search Neovim plugin. It supports searching in git repositories and the file system. It uses the Smith-Waterman algorithm with [Inter-sequence Parallelization](https://pmc.ncbi.nlm.nih.gov/articles/PMC8419822/#Sec13). It's available on x86_64 Linux and Windows.
+A fuzzy search Neovim plugin. It supports searching in Git repositories and the file system, with the main objective of staying fast and minimalistic in all aspects. It uses the Smith-Waterman algorithm with [Inter-sequence Parallelization](https://pmc.ncbi.nlm.nih.gov/articles/PMC8419822/#Sec13). It's available on x86_64 Linux and Windows.
 
 It's inspired by [frizbee](https://github.com/saghen/frizbee) but written completely from scratch in C. It overcomes the original bucketing problem in `frizbee` by preserving index (buckets) between scans.
 
