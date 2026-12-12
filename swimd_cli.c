@@ -116,7 +116,7 @@ static bool swimd_cli_parse_args(SwimdCliArgs *res, int argc, char **argv) {
     }
 
     if (res->top <= 0) {
-        res->top = 100;
+        res->top = res->interactive ? 10 : 100;
     }
 
     if (!res->interactive && res->needle == NULL) {
@@ -195,10 +195,51 @@ static void swimd_cli_run_single(SwimdCliArgs *args) {
     swimd_scanner_shutdown();
 }
 
+static void swimd_cli_interactive(SwimdCliArgs *args) {
+    swimd_scanner_global_init("swimd.log");
+    swimd_scanner_scanners_glob_init();
+
+    swimd_scanner_scanners_setup_path(args->path);
+    SwimdScanner *scanner = args->git
+        ? &swimd_scanner_scanners[SCANNER_GIT]
+        : &swimd_scanner_scanners[SCANNER_FILES];
+    swimd_mre_wait(&scanner->scan_finished);
+
+    char line[1024];
+
+    while (true) {
+        printf("> ");
+        if (fgets(line, sizeof(line), stdin)) {
+            int line_length = strlen(line);
+            if (line_length == 1) {
+                continue;
+            }
+            line[MIN(line_length - 1, SCANNER_MAX_NAME_LENGTH + 1)] = '\0';
+
+            SwimdScannerProcessInputResult input_result = {0};
+            swimd_scanner_scan_process_input(line,
+                    args->top,
+                    &input_result,
+                    scanner);
+            for (int i = 0; i < input_result.items_length; i++) {
+                SwimdScannerProcessInputResultItem item = input_result.items[i];
+                printf("%s\n", item.path);
+            }
+            swimd_scanner_scan_process_input_free(&input_result);
+        }
+    }
+
+    swimd_scanner_shutdown();
+}
+
 int main(int argc, char **argv) {
     SwimdCliArgs args = {0};
     if (!swimd_cli_parse_args(&args, argc, argv))
         return 1;
-    swimd_cli_run_single(&args);
+    if (args.interactive) {
+        swimd_cli_interactive(&args);
+    } else {
+        swimd_cli_run_single(&args);
+    }
     return 0;
 }
