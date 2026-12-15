@@ -14,7 +14,7 @@ Swimd version: `0.0.27 (8f5b5665)`, fzf version: `0.75.0 (c7bf2b8e)`.
 
 Tested on the official [Chromium repository](https://github.com/chromium/chromium) at commit `d467e30b91`.
 
-**System:** Intel Core Ultra 7 258V, 8 CPUs, x86_64, Linux, 7.3.6-arch1-2.
+**System:** Intel Core Ultra 7 258V, 8 CPUs, x86_64, avx2 256-bit lanes, Linux, 7.3.6-arch1-2.
 
 **CLI commands**
 ```bash
