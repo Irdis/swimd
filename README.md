@@ -14,7 +14,7 @@ Swimd version: `0.0.27 (8f5b5665)`, fzf version: `0.75.0 (c7bf2b8e)`.
 
 Tested on the official [Chromium repository](https://github.com/chromium/chromium) at commit `d467e30b91`.
 
-**System:** Intel Core Ultra 7 258V, 8 CPUs, x86_64, Linux, 7.3.6-arch1-2.
+**System:** Intel Core Ultra 7 258V, 8 CPUs, x86_64, avx2 256-bit lanes, Linux, 7.3.6-arch1-2.
 
 **CLI commands**
 ```bash
@@ -52,8 +52,8 @@ fzf --filter linux --bench 10s
 ## Commands
 
 User commands:
-- `:SwimdGit <query?>` - - Open the Git picker (or the files picker if not in a Git repository), filtered by the provided query (if any).
-- `:SwimdFiles <query?>` - - Open the files picker, filtered by the provided query (if any).
+- `:SwimdGit <query?>` - Open the Git picker (or the files picker if not in a Git repository), filtered by the provided query (if any).
+- `:SwimdFiles <query?>` - Open the files picker, filtered by the provided query (if any).
 - `:SwimdRefresh` - Refresh the Git and files lists.
 - `:SwimdLuckyGit <query>` - Open the first match in Git (or files if not in a Git repository).
 - `:SwimdLuckyFiles <query>` - Open the first match in files.
