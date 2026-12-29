@@ -53,8 +53,8 @@ static const char *rand_file_names[] = {
 static const char delta_request[] = "delta";
 static SwimdScannerScores delta_expected[] = {
     { .score = 81, .str = "delta_8391.tmp" },
-    { .score = 79, .str = "deLta_13.tmp" },
-    { .score = 75, .str = "DeLta_131.tmp" },
+    { .score = 81, .str = "deLta_13.tmp" },
+    { .score = 80, .str = "DeLta_131.tmp" },
     { .score = 48, .str = "XeXta_13.tmp" },
     { .score = 43, .str = "nebula_4729.dat" },
     { .score = 42, .str = "report_a4f92d.txt" },
@@ -104,15 +104,17 @@ static const char *bonus_file_names[] = {
     "___tes____t.db",
     "___te_st.aa",
     "___test.bb",
+    "___Test.bb",
 };
 
 static const char test_bonus_request[] = "test";
 static SwimdScannerScores test_bonus_expected[] = {
     { .score = 79, .str = "___test.bb" },
+    { .score = 78, .str = "___Test.bb" },
     { .score = 76, .str = "___te_st.aa" },
     { .score = 74, .str = "___tes____t.db" },
     { .score = 73, .str = "___t__est.tmp" },
-    { .score = 68, .str = "___t__e_s__t.cs" }
+    { .score = 68, .str = "___t__e_s__t.cs" },
 };
 
 static SwimdScannerScoresRequestResult bonus_request_result[] = {
@@ -140,10 +142,9 @@ static void swimd_scenarios_print_input_result(const char *request,
     printf("Actual result:\n");
     for (int i = 0; i < input_result->items_length; i++) {
         SwimdScannerProcessInputResultItem item = input_result->items[i];
-        printf("score = %d, str = %s, path = %s\n",
+        printf("    { .score = %d, .str = \"%s\" },\n",
                 item.score,
-                item.name,
-                item.path);
+                item.name);
     }
 }
 

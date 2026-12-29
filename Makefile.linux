@@ -1,3 +1,5 @@
+.PHONY: all main test bench main-mingw clean publish-mingw publish-linux publish
+
 all: main
 
 build/nob:
@@ -5,6 +7,12 @@ build/nob:
 
 main: build/nob
 	./build/nob
+
+test:
+	./build/test_swimd
+
+bench:
+	./build/bench_swimd
 
 main-mingw: build/nob
 	./build/nob -mingw

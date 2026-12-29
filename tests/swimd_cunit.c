@@ -20,7 +20,7 @@ bool swimd_cunit_run(SwimdCunitTest *unit_tests, int unit_tests_length) {
         }
     }
     printf("\nTest results: Success %d, Fail %d, All %d\n", unit_tests_length - fail_count, fail_count, unit_tests_length);
-    return fail_count > 0;
+    return fail_count == 0;
 }
 
 void swimd_cunit_fail(SwimdCunitTestResult *res, const char *reason) {

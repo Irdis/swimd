@@ -1,3 +1,5 @@
+.PHONY: all main test bench main-mingw clean publish
+
 all: main
 
 build/nob.exe:
@@ -5,6 +7,12 @@ build/nob.exe:
 
 main: build/nob.exe
 	build\nob.exe
+
+test:
+	build\test_swimd.exe
+
+bench:
+	build\bench_swimd.exe
 
 main-mingw: build/nob.exe
 	build\nob.exe -mingw
